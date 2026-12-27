@@ -67,18 +67,13 @@ jobs:
         run: |
           cd "src-tauri/target/${{ matrix.target }}/release/bundle/macos"
           COPYFILE_DISABLE=1 tar czf "Rattil_$(node -p "require('$GITHUB_WORKSPACE/package.json').version")_${{ matrix.chip }}.app.tar.gz" Rattil.app
+      # All side by side. Out of several folders, they would keep these folders, and what signs and publishes them looks for files.
+      - run: |
+          mkdir out
+          find "src-tauri/target/${{ matrix.target }}/release/bundle" -mindepth 2 -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' -o -name '*.app.tar.gz' \) -exec mv {} out/ \;
+          ls -l out
       - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}
-          if-no-files-found: error
-          retention-days: ${{ env.DAYS }}
-          path: |
-            src-tauri/target/${{ matrix.target }}/release/bundle/*/*.deb
-            src-tauri/target/${{ matrix.target }}/release/bundle/*/*.rpm
-            src-tauri/target/${{ matrix.target }}/release/bundle/*/*.AppImage
-            src-tauri/target/${{ matrix.target }}/release/bundle/*/*-setup.exe
-            src-tauri/target/${{ matrix.target }}/release/bundle/*/*.dmg
-            src-tauri/target/${{ matrix.target }}/release/bundle/*/*.app.tar.gz
+        with: { name: '${{ matrix.name }}', path: out/*, if-no-files-found: error, retention-days: '${{ env.DAYS }}' }
 
   # An update is only taken when it is signed with the same key as the version before. CONTRIBUTING.md says how to make the two keys.
   key:

@@ -23,7 +23,7 @@ export function latest(folder, repository, tag, notes, now = new Date()) {
 export function notesOf(tag, cwd, before = '') {
   const git = (...a) => { const r = spawnSync('git', a, { cwd, encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : ''; };
   before ||= git('describe', '--tags', '--abbrev=0', '--match', 'v*', `${tag}^`);
-  return before ? git('log', '--no-merges', '--format=- %s', `${before}..${tag}`, '--', ...APP) : 'The first release.';
+  return before ? git('log', '--no-merges', '--invert-grep', '--extended-regexp', '--grep=^Version [0-9.]+$', '--format=- %s', `${before}..${tag}`, '--', ...APP) : 'The first release.';
 }
 
 if (process.argv[1]?.endsWith('latest.mjs')) {

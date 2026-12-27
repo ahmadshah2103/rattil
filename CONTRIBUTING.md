@@ -59,7 +59,7 @@ npm run release
 
 It shows what is new and asks you, runs the tests, raises the number, and sends it to GitHub. There the apps are built, tried out, signed and published under **Releases**. After that the website offers them, and the apps that people have say that there is a new version. The next number is 1.1.0 after 1.0.0. For another one, say so, for example `npm run release patch`, or `npm run release 2.0.0`.
 
-If one of the apps cannot be built, nothing is published. While the repository is private, only the apps for Linux, Android and a Mac with an Apple chip are made, to save the free minutes. Without keys there is no app for Android, and the other apps only say that there is a new version, and open its page.
+If one of the apps cannot be built, nothing is published. When what was wrong has been put right, `npm run release again` sends the same number once more. While the repository is private, only the apps for Linux, Android and a Mac with an Apple chip are made, to save the free minutes. Without keys there is no app for Android, and the other apps only say that there is a new version, and open its page.
 
 To build all of it without publishing, open **Actions**, choose **Apps**, then **Run workflow**. The files are at the end of the page of that run.
 

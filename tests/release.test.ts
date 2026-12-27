@@ -15,8 +15,10 @@ after(() => { for (const d of all) rmSync(d, { recursive: true, force: true }); 
 
 function world() {
   const dir = mkdtempSync(join(tmpdir(), 'rattil-release-')), here = join(dir, 'maker'); all.push(dir);
-  const env = { ...process.env, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@example.com', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@example.com', GIT_CONFIG_GLOBAL: '/dev/null', RATTIL_ROOT: here };
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@example.com', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@example.com', GIT_CONFIG_GLOBAL: '/dev/null', RATTIL_ROOT: here, PATH: `${dir}/bin:${process.env.PATH}` };
   const git = (...a: string[]) => execFileSync('git', ['-C', here, ...a], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+  // What GitHub says when it is asked for a release, and for the builds.
+  const github = (releases: string | null, builds = '') => { mkdirSync(join(dir, 'bin'), { recursive: true }); writeFileSync(join(dir, 'bin/gh'), releases === null ? '#!/bin/sh\necho not signed in >&2\nexit 1\n' : `#!/bin/sh\ncase "$2" in */releases*) echo "${releases}";; *) echo "${builds}";; esac\n`, { mode: 0o755 }); };
   mkdirSync(here); execFileSync('git', ['init', '-q', '--bare', '-b', 'main', join(dir, 'remote')], { env });
   git('init', '-q', '-b', 'main'); git('remote', 'add', 'origin', join(dir, 'remote'));
   const make = (what: string, file: string, text: string) => { mkdirSync(join(here, file, '..'), { recursive: true }); writeFileSync(join(here, file), text); git('add', '-A'); git('commit', '-qm', what); };
@@ -25,7 +27,8 @@ function world() {
   git('push', '-q', '-u', 'origin', 'main');
   const release = (...a: string[]) => { const r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/release.mjs', import.meta.url)), '--yes', '--untested', ...a], { env, encoding: 'utf8' }); return { ok: r.status === 0, said: r.stdout + r.stderr }; };
   const out = () => execFileSync('git', ['-C', join(dir, 'remote'), 'tag', '--list'], { env }).toString().trim().split('\n').join(' ');
-  return { git, make, release, out, version: () => (JSON.parse(readFileSync(join(here, 'package.json'), 'utf8')) as { version: string }).version };
+  const at = (tag: string) => execFileSync('git', ['-C', join(dir, 'remote'), 'rev-parse', tag], { env }).toString().trim();
+  return { git, make, release, out, at, github, version: () => (JSON.parse(readFileSync(join(here, 'package.json'), 'utf8')) as { version: string }).version };
 }
 
 test('the next number', () => {
@@ -68,6 +71,28 @@ test('when GitHub refuses, it can simply be repeated', () => {
   assert.equal(w.git('tag', '--list'), '');
   rmSync(join(remote, 'hooks/pre-receive'));
   assert.ok(w.release().ok); assert.equal(w.out(), 'v1.0.0');
+});
+
+test('a number whose build failed is sent once more, and never one that is out', () => {
+  const w = world();
+  assert.match(w.release('again').said, /No version has been sent yet/);
+  assert.ok(w.release().ok); const first = w.at('v1.0.0');
+  w.make('The build put right', '.github/workflows/apps.yml', 'x'); w.git('push', '-q', 'origin', 'main');
+  w.github('v1.0.0', 'completed'); assert.match(w.release('again').said, /1\.0\.0 is out already/);
+  w.github(null); assert.match(w.release('again').said, /did not say whether/);
+  w.github('', 'completed\nin_progress'); assert.match(w.release('again').said, /still being built/);
+  assert.equal(w.at('v1.0.0'), first);
+  w.github('', 'completed');
+  // GitHub refuses: everything is as it was.
+  const hook = join(w.git('remote', 'get-url', 'origin'), 'hooks/pre-receive'); writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  assert.match(w.release('again').said, /did not take it/); assert.equal(w.git('rev-parse', 'v1.0.0'), first); rmSync(hook);
+  const r = w.release('again');
+  assert.ok(r.ok, r.said); assert.match(r.said, /Version 1\.0\.0, the first one/);
+  assert.deepEqual([w.out(), w.at('v1.0.0'), w.version()], ['v1.0.0', w.git('rev-parse', 'HEAD'), '1.0.0']); assert.notEqual(w.at('v1.0.0'), first);
+  // Later, what is new is counted from the version before.
+  w.make('Seen', 'src/a.ts', '1'); assert.ok(w.release().ok); w.make('Also seen', 'src/a.ts', '2');
+  const s = w.release('again');
+  assert.match(s.said, /Version 1\.1\.0, after 1\.0\.0/); assert.match(s.said, /- Also seen\n- Seen/); assert.equal(w.out(), 'v1.0.0 v1.1.0');
 });
 
 test('a phone gets the file for its processor', () => {
