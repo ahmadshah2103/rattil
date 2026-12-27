@@ -39,7 +39,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk2NTgxMDgwRkIxNTJGNjYKUldSbUx4WDdnQkJZbHJEZ1ZkMDJ6aEl0VE1sT0NvR3JCd3BLZGxqQTY1MW12ZkVheHdWMUpITlgK",
       "endpoints": ["https://github.com/ahmadshah2103/rattil/releases/latest/download/latest.json"]
     }
   },
