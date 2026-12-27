@@ -80,8 +80,8 @@ main { position: relative; min-width: 0; }
 .side { position: relative; height: 100dvh; padding: calc(26px + var(--top)) 14px calc(18px + var(--bottom)); display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); }
 .app.open-book { padding: 0; } .app.open-book main { grid-area: 1 / 1 / 2 / -1; } .app.open-book .side { grid-area: 1 / 1; z-index: 10; background: var(--ground); transition: transform .34s var(--ease), visibility .34s; } :root[data-bare] .side { visibility: hidden; }
 @media (min-width: 861px) { .app.open-book { grid-template-columns: calc(224px + var(--left)) minmax(0, 1fr); } .app.open-book .side { padding-left: calc(14px + var(--left)); } :root[data-bare] .side { transform: translateX(-100%); } .app.open-book { --beside: calc(224px + var(--left)); } }
-.brand { display: flex; align-items: center; gap: 11px; padding: 0 12px 24px; text-decoration: none; font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
-.brand svg { width: 30px; height: 30px; color: var(--fig-ink); }
+.brand { display: flex; align-items: center; gap: .37em; padding: 0 12px 24px; text-decoration: none; font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.brand svg { width: .69em; height: 1.03em; flex: none; } /* 1.45 times as high as the R, like the icons of well-known logos */
 .nav { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; text-decoration: none; color: var(--ink2); transition: background .15s, color .15s; }
 @media (hover: hover) { .nav:hover { background: var(--sunk); color: var(--ink); } }
 .nav[aria-current='page'] { background: transparent; color: var(--ink); font-weight: 500; }

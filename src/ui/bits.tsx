@@ -8,6 +8,7 @@ import { useSettings, type Settings } from '../lib/store.ts';
 import type { Text, Twin } from '../lib/told.ts';
 import { spellOf, spelt, type Piece as Printed } from '../lib/print.ts';
 import { joined } from './letters.ts';
+import { BOLD, FIELD, MARK } from './mark.ts';
 
 // Every coloured piece of a word is an element of its own, so that its signs are painted whole, also where they hang over the
 // next letter. That takes a browser that joins Arabic letters across elements (see letters.ts). In the others the colours are painted
@@ -146,7 +147,5 @@ export const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boo
   <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />
 );
 
-/** The mark: a shadda, the sign that doubles a letter. */
-export const Mark = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.5 9.5c-.9 7 .9 13 5.6 13 3.9 0 5.7-3.700 5.700-9 0 5.300 1.900 9 5.800 9 4.700 0 6.600-6 5.900-13.500" fill="none" stroke="currentColor" strokeWidth="4.600" strokeLinecap="round" strokeLinejoin="round" /></svg>
-);
+/** The mark, in the colour of the text around it. */
+export const Mark = () => <svg viewBox={FIELD} aria-hidden="true"><path d={MARK} fill="currentColor" stroke="currentColor" strokeWidth={BOLD} strokeLinejoin="round" /></svg>;
