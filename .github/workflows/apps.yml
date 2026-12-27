@@ -1,8 +1,8 @@
 # Builds the programs for Linux, Windows, Mac and Android. No paid account is needed.
 # Started by hand (Actions, Apps, Run workflow), it leaves the files at the end of the run's page. For a tag such as v1.0.0 it also
 # publishes them as a release, once all of them are there. The website and the apps look there for the newest version.
-# While the repository is private, every run costs some of what the account has free each month, a Mac ten times as much as Linux. So a tag
-# then only makes what its owner can use: Linux and a Mac with an Apple chip. Started by hand, it makes everything.
+# In a private copy, every run costs some of what the account has free each month, a Mac ten times as much as Linux. So a tag there only
+# makes the most needed: Linux and a Mac with an Apple chip. Started by hand, it makes everything.
 name: Apps
 on:
   push:

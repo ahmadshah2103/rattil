@@ -1,6 +1,6 @@
 // The Android app brings its next version by itself. `Updates.kt` loads it from GitHub and hands it to Android, which puts it in the place
 // of this one, but only when it is signed with the same key.
-interface Updates { kinds(): string; key(key: string): void; hasKey(): boolean; look(): void; load(file: string): void; install(): void }
+interface Updates { kinds(): string; look(): void; load(file: string): void; install(): void }
 const own = (globalThis as { Updates?: Updates }).Updates;
 
 /** Files of a release, as GitHub lists them. */
@@ -31,6 +31,4 @@ export const apk = own && {
   load: async (file: string, share: (n: number) => void) => { const x = await answer(() => own.load(file), ['loaded', 'failed'], (y) => { if (y.is === 'share') share(y.share); }); if (x.is === 'failed') throw whyNot(x.code, x.more); },
   /** Puts it in its place. When that works, this app is gone. So there is only an answer when it did not: false when they said no. */
   install: async (): Promise<false> => { const x = await answer(() => own.install(), ['stopped', 'failed']); if (x.is === 'failed') throw whyNot(x.code, x.more); return false; },
-  /** While the project is private, GitHub wants a key that may read it. */
-  key: (key: string) => own.key(key), hasKey: () => own.hasKey(),
 };

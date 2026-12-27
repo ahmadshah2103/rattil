@@ -1,5 +1,4 @@
 // Says that there is a newer version, wherever somebody is, and brings it with one press.
-import { useState } from 'react';
 import { Check, CircleAlert, Download, RotateCw } from 'lucide-react';
 import { apk } from '../lib/apk.ts';
 import { native } from '../lib/native.ts';
@@ -48,26 +47,8 @@ export function Version({ canLook }: { canLook: boolean }) {
         {(canLook || u.at === 'ready') && <Act u={u} />}
       </div>
       {u.why && <div className="no-luck"><p className="note" role="alert"><CircleAlert />{u.why.what}</p>{u.why.more && <details className="notice"><summary>Details</summary><pre tabIndex={0}>{u.why.more}</pre></details>}</div>}
-      {apk && (u.why?.closed || apk.hasKey()) && <Closed />}
       {u.news && u.news.notes.length > 0 && u.at !== 'done' && <What news={u.news} />}
     </div>
   );
 }
 const What = ({ news }: { news: News }) => <details className="notice"><summary>What is new</summary><ul className="points">{news.notes.map((n, i) => <li key={i}>{n}</li>)}{news.more > 0 && <li className="muted">and {news.more} more</li>}</ul></details>;
-
-/** GitHub makes such a key with everything filled in but the project, which has to be chosen there. */
-const MAKE = 'https://github.com/settings/personal-access-tokens/new?name=Rattil+on+my+phone&description=Reads+new+versions&expires_in=365&contents=read';
-/** For as long as the project is private: a key that may read it, so that the phone finds the releases. */
-function Closed() {
-  const [key, setKey] = useState(''), [has, setHas] = useState(() => !!apk?.hasKey());
-  const keep = (k: string) => { apk?.key(k); setKey(''); setHas(!!k); void look(true); };
-  return (
-    <details className="notice"><summary>The project is private</summary>
-      {has ? <p className="row wrap">This phone has a key to it. <button className="btn" onClick={() => keep('')}>Delete it</button></p>
-        : <form className="stack tight" onSubmit={(e) => { e.preventDefault(); if (key.trim()) keep(key); }}>
-          <p><a href={MAKE} target="_blank" rel="noreferrer">Make a key on GitHub</a>. Under “Repository access”, choose only this project.</p>
-          <div className="row"><input className="field grow" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} aria-label="Key" placeholder="github_pat_…" /><button className="btn main" disabled={!key.trim()}>Save</button></div>
-        </form>}
-    </details>
-  );
-}

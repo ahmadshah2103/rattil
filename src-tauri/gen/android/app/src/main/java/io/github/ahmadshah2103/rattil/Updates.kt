@@ -22,13 +22,14 @@ import org.json.JSONObject
  * Android only puts it in the place of this one when it is signed with the same key. So nothing else has to vouch for what was loaded.
  */
 class Updates(private val activity: MainActivity, private val page: WebView) : BroadcastReceiver() {
-  private val kept = activity.getSharedPreferences("updates", Context.MODE_PRIVATE)
   private val installer = activity.packageManager.packageInstaller
   /** What Android has been handed so far. */
   @Volatile private var session = 0
 
   init {
     ContextCompat.registerReceiver(activity, this, IntentFilter(ANSWER), ContextCompat.RECEIVER_NOT_EXPORTED)
+    // Until version 1.0.1 a key to the project could be kept here. Nobody needs it any more, so it does not stay on the phone.
+    activity.deleteSharedPreferences("updates")
   }
   fun close() = activity.unregisterReceiver(this)
 
@@ -41,13 +42,6 @@ class Updates(private val activity: MainActivity, private val page: WebView) : B
   /** The kinds of processor this phone has, the best one first. */
   @JavascriptInterface
   fun kinds() = Build.SUPPORTED_ABIS.joinToString(",")
-
-  /** While the project is private, GitHub wants a key that may read it. It stays in this app, and the page cannot read it either. */
-  @JavascriptInterface
-  fun key(key: String) = kept.edit().putString("key", key.trim()).apply()
-
-  @JavascriptInterface
-  fun hasKey() = !kept.getString("key", "").isNullOrEmpty()
 
   /** Asks for the newest release. */
   @JavascriptInterface
@@ -135,7 +129,7 @@ class Updates(private val activity: MainActivity, private val page: WebView) : B
     session = 0
   }
 
-  /** GitHub sends its files from another place. That one gets no key: it is none of its business, and it would refuse. */
+  /** GitHub sends its files from another place, and is only followed there when that is as safe. */
   private fun open(path: String, kind: String): HttpURLConnection {
     val home = URL(BuildConfig.RELEASES)
     var at = URL(BuildConfig.RELEASES + path)
@@ -146,7 +140,6 @@ class Updates(private val activity: MainActivity, private val page: WebView) : B
         instanceFollowRedirects = false
         setRequestProperty("Accept", kind)
         setRequestProperty("User-Agent", "Rattil")
-        if (at.host == home.host && hasKey()) setRequestProperty("Authorization", "Bearer ${kept.getString("key", "")}")
       }
       if (to.responseCode !in 300..399) return to
       val next = URL(at, to.getHeaderField("Location") ?: throw IOException("GitHub led nowhere"))

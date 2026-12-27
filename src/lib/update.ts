@@ -17,8 +17,8 @@ export interface Update {
   /** `new`: there is one. `busy`: it is on its way. `ready`: it is there after a restart. `done`: this is it. */
   at: 'none' | 'new' | 'busy' | 'ready' | 'failed' | 'done';
   news: News | null; share: number;
-  /** Why it did not work, and what the tools said. `closed`: GitHub shows nothing to somebody it does not know. */
-  why?: { what: string; more: string; closed?: boolean };
+  /** Why it did not work, and what the tools said. */
+  why?: { what: string; more: string };
   /** When it was looked for last, and whether that is happening now. */
   asked: number; asking: boolean;
 }
@@ -27,15 +27,14 @@ const subs = new Set<() => void>();
 const set = (p: Partial<Update>) => { now = { ...now, ...p }; subs.forEach((f) => f()); };
 export const useUpdate = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => now);
 /** The Rust side says what went wrong in two parts. Anything else is an error of its own. */
-const whyOf = (e: unknown) => { const x = e as { what?: string; more?: string; closed?: boolean }; return typeof x?.what === 'string' ? { what: x.what, more: x.more ?? '', closed: x.closed } : { what: 'It did not work', more: String(e) }; };
+const whyOf = (e: unknown) => { const x = e as { what?: string; more?: string }; return typeof x?.what === 'string' ? { what: x.what, more: x.more ?? '' } : { what: 'It did not work', more: String(e) }; };
 
 const HOME = repository.url.replace(/^git\+|\.git$/g, '');
 /** Asks GitHub for the last release. */
 async function released(): Promise<News | null> {
   const ask = async () => { const r = await fetch(HOME.replace('https://github.com/', 'https://api.github.com/repos/') + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } }); return { code: r.status, text: await r.text() }; };
   const { code, text } = await (apk ? apk.latest() : ask());
-  if (code === 401) throw { what: 'GitHub did not accept the key', closed: true };
-  if (code === 404) throw { what: apk?.hasKey() ? 'The key does not open the project, or nothing has been published yet' : 'Nothing has been published yet', closed: true };
+  if (code === 404) throw { what: 'Nothing has been published yet', more: '' };
   if (code !== 200) throw { what: 'GitHub could not be reached', more: code ? String(code) : '' };
   const x = JSON.parse(text) as { tag_name: string; body?: string | null; assets?: File[] }, all = points(x.body ?? '');
   return later(x.tag_name, version) ? { version: x.tag_name.replace(/^v/, ''), notes: all.slice(0, 12), more: Math.max(0, all.length - 12), file: apk?.fileOf(x.assets ?? []), page: `${HOME}/releases/tag/${x.tag_name}` } : null;
