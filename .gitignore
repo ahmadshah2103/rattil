@@ -1,7 +1,7 @@
 node_modules/
 dist/
 dist-site/
-site/release.json
+site/releases.json
 .vite/
 *.log
 *.zip

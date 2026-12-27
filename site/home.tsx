@@ -1,11 +1,12 @@
-// The live pieces of the website. Each is a part of the app itself, put where the page has room for it.
-import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+// The live pieces of the first page. Each is a part of the app itself, put where the page has room for it.
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, BookOpen, Check, Copy, Eye, EyeOff, Headphones, Mic, RotateCcw, Square, Volume2 } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, Headphones, Mic, RotateCcw, Square, Volume2 } from 'lucide-react';
 import '@fontsource-variable/readex-pro/index.css';
 import '@fontsource/scheherazade-new/arabic-400.css';
 import '../src/styles.css';
 import './site.css';
+import './pills.tsx';
 import quran from 'virtual:quran';
 import { play, playVoice, stop, usePlayer } from '../src/lib/audio.ts';
 import { timings } from '../src/lib/reciters.ts';
@@ -14,7 +15,7 @@ import { LETTERS, letterOf, SPOTS, type Spot } from '../src/lib/letters.ts';
 import { clock as hour, due, tableOf } from '../src/lib/prayer.ts';
 import { rowsOf } from '../src/lib/print.ts';
 import { firstOf, idx, juzOf, readingOf, setQuran, title, wordsOf } from '../src/lib/quran.ts';
-import { actOf, familyOf, RULES, type Family } from '../src/lib/rules.ts';
+import { actOf, familyOf, RULES } from '../src/lib/rules.ts';
 import { preview, useSettings, type City } from '../src/lib/store.ts';
 import type { Rule } from '../src/lib/tajweed/phonetize.ts';
 import { nameOf } from '../src/lib/voice.ts';
@@ -28,10 +29,9 @@ import { prepareLetters } from '../src/ui/letters.ts';
 import { Lines, useClock, useCourse, useLetters, Verse, type Clock } from '../src/ui/lines.tsx';
 import { MouthSide } from '../src/ui/mouth.tsx';
 import { useNow } from '../src/ui/now.ts';
-import { Pill } from '../src/ui/pill.tsx';
 import type { Recital } from '../src/ui/recital.ts';
 import type { Bead } from '../src/ui/strand.ts';
-import { Say, Under, type Col, type State } from '../src/ui/under.tsx';
+import { Say, Under, type Col } from '../src/ui/under.tsx';
 
 setQuran(quran);
 preview({ lead: 'arabic', showLatin: true, font: 'madinah', size: 1, hidden: [] });
@@ -131,6 +131,12 @@ function Sound({ s, a, w, rule, name }: Kind) {
   );
 }
 
+/** One sound at a time. The others are a press away. */
+function Sounds() {
+  const [k, set] = useState(1);
+  return <><Sound key={k} {...KINDS[k]} /><div className="s-picks" role="group" aria-label="Rule">{KINDS.map((x, i) => <button key={x.name} aria-pressed={i === k} onClick={() => { stop(); set(i); }}>{x.name.replace(/^The /, '').replace(/^./, (c) => c.toUpperCase())}</button>)}</div></>;
+}
+
 // --- two pages. By heart, the words of the last one come out as if somebody recited them, and one of them is wrong at first.
 const PAGES = [603, 604], SLIP = 6;
 /** How many of its words were said. At the slip, the same word is said twice. */
@@ -198,32 +204,6 @@ function Meanings() {
 const BOOKS: [ar: string, name: string, to: string][] = [['صحيح البخاري', 'Ṣaḥīḥ al-Bukhārī', 'hadith/bukhari'], ['رياض الصالحين', 'Riyāḍ aṣ-Ṣāliḥīn', 'hadith/riyad'], ['تفسير ابن كثير', 'Ibn Kathīr', 'library'], ['صحيح مسلم', 'Ṣaḥīḥ Muslim', 'hadith/muslim']];
 const Books = () => <Covers>{BOOKS.map(([ar, name, to]) => <a key={to} href={`./app/#/${to}`}><Cover ar={ar} /><span>{name}</span></a>)}</Covers>;
 
-// --- a meaning in one's own words
-const KING = idx(114, 2), ASKED: { w: number; say: string; also: string[] }[] = [
-  { w: 1, say: 'mankind', also: ['people', 'humankind', 'humanity', 'human', 'humans', 'human beings', 'human being', 'men', 'man', 'persons', 'all people', 'all mankind', 'all humans', 'all humanity', 'folk', 'the people', 'everyone', 'everybody'] },
-  { w: 0, say: 'King', also: ['ruler', 'sovereign', 'master', 'owner', 'monarch', 'lord'] },
-];
-const bare = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\b(the|a|an|of|to|for)\b/g, ' ').replace(/ +/g, ' ').trim();
-function RecallIt() {
-  const [k, setK] = useState(0), [text, setText] = useState(''), [ok, setOk] = useState<boolean | null>(null), q = ASKED[k], field = useRef<HTMLInputElement>(null);
-  const cols = useMemo<Col[]>(() => wordsOf(KING).map((word, i) => {
-    const mine = i === q.w, state: State = !mine ? 'full' : ok === null ? 'ask' : ok ? 'right' : 'wrong';
-    return { id: `${i}`, word, hangs: [{ say: ASKED.find((x) => x.w === i)!.say, state }], end: i ? 2 : undefined };
-  }), [q, ok]);
-  const next = () => { setK((k + 1) % ASKED.length); setText(''); setOk(null); };
-  const send = (e: FormEvent) => { e.preventDefault(); if (ok !== null) next(); else if (text.trim()) { setOk([q.say, ...q.also].some((x) => bare(x) === bare(text))); hear(KING, q.w, q.w); } };
-  return (
-    <>
-      <Under cols={cols} k={1.35} label={title(KING)} onTap={(i) => hear(KING, i, i)} />
-      <form className="tell" data-ok={ok === null ? undefined : ok ? 'yes' : 'no'} onSubmit={send}>
-        <input ref={field} className="field" value={text} onChange={(e) => setText(e.target.value)} readOnly={ok !== null} placeholder="What does it mean?" aria-label="What it means" enterKeyHint="done" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} />
-        {(ok !== null || text.trim()) && <button className="check" aria-label={ok === null ? 'Check it' : 'Next word'}>{ok === null ? <Check /> : <ArrowRight />}</button>}
-      </form>
-      <p role="status" className="small muted">{ok === null ? '' : ok ? 'Right' : `It means “${q.say}”`}</p>
-    </>
-  );
-}
-
 // --- what keeps coming back
 const at_ = (s: number, a: number, w: number): [number, number] => [idx(s, a), w];
 const OFTEN: Habit[] = [
@@ -244,6 +224,7 @@ function Known() {
       <Seg label="After" value={k} onChange={setK} options={AFTER} />
       <div className="juzes" aria-hidden="true">{[24, 25, 26, 27, 28, 29, 30].map((j) => <div key={j}><span className="num small muted">{j}</span><span className="cells">{all.filter((x) => x.juz === j).map(({ p }) => <i key={p} className={`cell ${stage(p)}${TURN[k].includes(p) ? ' due' : ''}`} />)}</span></div>)}</div>
       <ul className="hues small">{STAGES.map((x) => <li key={x}><i className={`cell ${x}`} />{x[0].toUpperCase() + x.slice(1)}</li>)}<li><i className="cell due" />Today</li></ul>
+      <p role="status">To go over today: pages {TURN[k].slice(0, -1).join(', ')} and {TURN[k].at(-1)}</p>
     </>
   );
 }
@@ -292,30 +273,28 @@ function Find() {
   );
 }
 
-/** Copies the commands beside it. */
-function CopyIt({ from }: { from: Element }) {
-  const [done, set] = useState(false);
-  useEffect(() => { if (!done) return; const id = setTimeout(() => set(false), 2200); return () => clearTimeout(id); }, [done]);
-  return <button className="btn" onClick={() => void navigator.clipboard.writeText(from.textContent!.trim()).then(() => set(true), () => getSelection()?.selectAllChildren(from))}>{done ? <Check /> : <Copy />}<span role="status">{done ? 'Copied' : 'Copy'}</span></button>;
-}
+// --- the visitor's own system comes first
+const SYSTEM: Record<string, string> = { android: 'Get it for Android', ios: 'Get it for iPhone and iPad', mac: 'Get it for Mac', windows: 'Get it for Windows', linux: 'Get it for Linux' };
+/** An iPad says that it is a Mac, but a Mac has no screen to touch. */
+const system = () => { const u = navigator.userAgent; return /Android/.test(u) ? 'android' : /iPhone|iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'ios' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|X11/.test(u) ? 'linux' : ''; };
+const own = document.querySelector(`[data-system='${system()}']`);
+if (own) { own.classList.add('s-own'); own.parentElement!.prepend(own); document.getElementById('mine')!.textContent = SYSTEM[system()]; }
 
 const put = (el: Element | null, node: ReactNode) => { if (el) createRoot(el).render(node); };
 const at = (id: string) => document.getElementById(id);
+/** What is folded up at first. It is made when it is opened, because it measures the room it has. */
+const PIECES: Record<string, () => ReactNode> = { books: () => <Books />, khatmahs: () => <Khatmahs />, find: () => <Find />, mouth: () => <Mouth />, habits: () => <Habits list={OFTEN} app="./app/" />, prayer: () => <Times /> };
 void prepareLetters().catch(() => {}).then(() => {
   put(at('light'), <Light />);
   put(at('verse'), <Stage />);
   put(at('hear'), <Hear />);
-  put(at('sounds'), <div className="kinds">{KINDS.map((k) => <Sound key={k.name} {...k} />)}</div>);
   put(at('mushaf'), <Mushaf />);
-  put(at('mouth'), <Mouth />);
-  put(at('meanings'), <Meanings />);
-  put(at('books'), <Books />);
-  put(at('recall'), <RecallIt />);
-  put(at('habits'), <Habits list={OFTEN} app="./app/" />);
   put(at('known'), <Known />);
-  put(at('khatmahs'), <Khatmahs />);
-  put(at('prayer'), <Times />);
-  put(at('find'), <Find />);
-  put(at('copy'), <CopyIt from={document.querySelector('pre code')!} />);
-  for (const el of document.querySelectorAll<HTMLElement>('[data-pill]')) { const [f, n, v] = el.dataset.pill!.split(' '); put(el, <Pill family={f as Family} n={+n} value={+v} />); }
+  put(at('sounds'), <Sounds />);
+  put(at('meanings'), <Meanings />);
+  for (const x of document.querySelectorAll<HTMLDetailsElement>('[data-piece]')) {
+    const room = x.lastElementChild!, name = x.dataset.piece!, open = () => { if (x.open && !room.hasChildNodes()) { room.id = name; put(room, PIECES[name]()); } };
+    x.addEventListener('toggle', open);
+    open();
+  }
 });

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--head:How it works, Rattil|What happens when you recite, where the texts come from, how often it is right, and what it can’t do.-->
+</head>
+<body>
+<!--top-->
+<main id="main" class="s-page">
+  <h1>How it works</h1>
+  <nav class="s-jump" aria-label="On this page"><a href="#reciting">Reciting</a><a href="#texts">Texts</a><a href="#updates">Updates</a><a href="#accuracy">Accuracy</a><a href="#limits">Limits</a><a href="#sources">Sources</a></nav>
+
+  <section id="reciting">
+    <h2>You recite, and your device listens</h2>
+    <p>Your voice goes nowhere else. Once Rattil is loaded, this works without internet.</p>
+    <figure class="s-flow">
+      <div class="s-place own">
+        <h3>Your device</h3>
+        <ol class="s-steps">
+          <li><div class="s-pic s-wave"><!--wave--></div><h4>You recite</h4><p>The microphone picks it up.</p></li>
+          <li><div class="s-pic lane"><ol lang="ar" dir="rtl" aria-label="Heard: two counts on the long vowel"><li style="--n:1">إِ</li><li style="--n:2" data-f="hum">نَّ</li><li style="--n:2" data-f="four">آ</li><li class="gone" style="--n:2" data-f="four"></li></ol></div><h4>A speech model listens</h4><p>Which letters it hears, and how long each lasts.</p></li>
+          <li><div class="s-pic lane"><ol lang="ar" dir="rtl" aria-label="The rule: four counts on the long vowel"><li style="--n:1">إِ</li><li style="--n:2" data-f="hum">نَّ</li><li style="--n:4" data-f="four">آ</li></ol></div><h4>It is compared with the rules</h4><p>What tajweed asks for in this very verse.</p></li>
+          <li><div class="s-pic s-result"><div><span data-pill="four 4 2"></span><span>You</span></div><div><span data-pill="four 4 4"></span><span>Rule</span></div></div><h4>You see one thing to improve</h4><p>Usually in less than a second.</p></li>
+        </ol>
+      </div>
+    </figure>
+    <div class="s-models">
+      <h3>The models</h3>
+      <ul>
+        <li><b>%EAR%</b><span>hears the recitation</span></li>
+        <li><b>%LETTERS%</b><span>checks each letter when you recite from memory</span></li>
+        <li><b>%ENGLISH%</b><span>hears the meanings you say in the Arabic course</span></li>
+      </ul>
+    </div>
+    <details class="s-fold"><summary>Memory, licences and more<svg class="i"><use href="#i-down"/></svg></summary><div class="prose"><!--readme:The models, and what they need--></div></details>
+  </section>
+
+  <section id="texts">
+    <h2>Texts stay up to date by themselves</h2>
+    <p>The Quran text and the pages of the mushaf are built in. Two things can be corrected by their publishers, so they are loaded.</p>
+    <figure class="s-flow three">
+      <div class="s-place"><h3>The publishers</h3><dl><div><dt>Quran.com</dt><dd>English words, asked twice a week</dd></div><div><dt>sunnah.com</dt><dd>Hadith, asked once a month</dd></div></dl></div>
+      <div class="s-place"><h3>Rattil’s server</h3><p>Keeps the newest edition of each. It learns which edition you have, and keeps no record of who asks.</p></div>
+      <div class="s-place own"><h3>Your device</h3><p>Asks once a day, and loads only what has changed. You can keep all of it for offline.</p></div>
+    </figure>
+  </section>
+
+  <section id="updates">
+    <h2>Updates take one press</h2>
+    <figure class="s-flow three">
+      <div class="s-place"><h3>The code</h3><p>Public. Anyone can read what changed.</p></div>
+      <div class="s-place"><h3>GitHub</h3><p>Builds the app from that code, tests it and signs it.</p></div>
+      <div class="s-place own"><h3>Your device</h3><p>Checks the signature and shows “Update”. What you have done stays. In a browser, the newest version simply opens.</p></div>
+    </figure>
+  </section>
+
+  <section id="accuracy" class="trust">
+    <div class="lead-in">
+      <h2>How often it is right</h2>
+      <p>Tested on learners whose slips experts had marked, and on phone recordings.</p>
+      <p>The model learned from similar recordings, so expect a little less with yours.</p>
+    </div>
+    <div class="tests">
+      <h3>Slips it noticed</h3>
+      <ul class="bars">
+        <li style="--v:94.2%"><span>Word left out, from memory</span><b>194 of 206</b><i></i></li>
+        <li style="--v:89.7%"><span>Long hold cut short</span><b>35 of 39</b><i></i></li>
+        <li style="--v:87%"><span>Bounce left out</span><b>47 of 54</b><i></i></li>
+        <li style="--v:64.7%"><span>Wrong last vowel, from memory</span><b>90 of 139</b><i></i></li>
+        <li style="--v:62.5%"><span>Hum cut short</span><b>25 of 40</b><i></i></li>
+        <li style="--v:53.8%"><span><span class="ar sole" lang="ar">ن</span> not hidden</span><b>50 of 93</b><i></i></li>
+      </ul>
+      <h3>Doubted, although right</h3>
+      <ul class="bars doubt">
+        <li style="--v:.3%"><span>Holds, hums and bounces</span><b>1 of 387</b><i></i></li>
+        <li style="--v:1.5%"><span>Words, from memory</span><b>20 of 1,365</b><i></i></li>
+        <li style="--v:19.5%"><span>Letters, in phone recordings</span><b>71 of 365</b><i></i></li>
+      </ul>
+    </div>
+    <details class="s-fold"><summary>All measurements<svg class="i"><use href="#i-down"/></svg></summary><div class="prose"><!--readme:How far to trust it--></div></details>
+  </section>
+
+  <section id="limits">
+    <h2>Its limits</h2>
+    <ul class="s-limits">
+      <li><b>It is no teacher</b>It does not judge the finer points of each letter, and it can be wrong.</li>
+      <li><b>It knows one reading</b>The rules follow Ḥafṣ ʿan ʿĀṣim.</li>
+      <li><b>Very fast recitation is hard for it</b>Most of the words it did not recognise had been said very fast.</li>
+      <li><b>Its Arabic course is new</b>No teacher has gone through it yet. <a href="./contribute.html">You can help</a></li>
+    </ul>
+  </section>
+
+  <section id="sources">
+    <h2>Sources and licences</h2>
+    <p>Rattil stands on the work of many others. English words: Quran data provided by <a href="https://quran.foundation">Quran Foundation</a>.</p>
+    <details class="s-fold"><summary>The whole list<svg class="i"><use href="#i-down"/></svg></summary><div class="prose"><!--readme:Sources--></div></details>
+  </section>
+</main>
+<!--foot-->
+<script type="module" src="./how.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--head:Contribute, Rattil|Four ways to help Rattil: recite, teach, translate or write code.-->
+</head>
+<body>
+<!--top-->
+<main id="main" class="s-page">
+  <h1>Four ways to help</h1>
+  <p class="s-under">You need a free GitHub account. Everybody can read what you write there.</p>
+  <div class="s-ways">
+    <section>
+      <h2>You recite</h2>
+      <p>Did it mark something you said correctly, or miss a mistake? Tell us the verse and what it said.</p>
+      <a class="btn main" href="%REPO%/issues/new?template=wrong-mark.yml">Report a wrong mark<svg class="i"><use href="#i-out"/></svg></a>
+    </section>
+    <section>
+      <h2>You teach</h2>
+      <p>No teacher has checked the Arabic course yet. Look at a lesson, tajweed or Arabic, and tell us what is wrong or unclear.</p>
+      <a class="btn main" href="%REPO%/issues/new?template=lesson.yml">Correct a lesson<svg class="i"><use href="#i-out"/></svg></a>
+    </section>
+    <section>
+      <h2>You speak another language</h2>
+      <p>The app is only in English so far. Tell us which language you know, and whether you know the words of tajweed in it.</p>
+      <a class="btn main" href="%REPO%/issues/new?template=language.yml">Offer a language<svg class="i"><use href="#i-out"/></svg></a>
+    </section>
+    <section>
+      <h2>You write code</h2>
+      <p>Start it on your computer:</p>
+      <pre tabindex="0"><span id="copy"></span><code>git clone %REPO%.git
+cd rattil
+npm install
+npm run dev</code></pre>
+      <a class="btn main" href="%REPO%/blob/main/CONTRIBUTING.md">Read the guide<svg class="i"><use href="#i-out"/></svg></a>
+    </section>
+  </div>
+</main>
+<!--foot-->
+<script type="module" src="./contribute.tsx"></script>
+</body>
+</html>

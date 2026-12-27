@@ -80,7 +80,7 @@ What you have done in the app stays. When a new version keeps something in anoth
 
 ## The models, and what they need
 
-What hears your recitation is one speech model, [tajweed-v2](https://huggingface.co/Hisnlabs/tajweed-v2) (23 MB), on the processor. With it loaded, the whole browser took 400 to 570 MB of memory in tests, and up to 690 MB while reciting. After five minutes without reciting it is let go. When you recite from memory, a second one (3 MB), made for Rattil, decides from what the first one hears whether each letter and ending was right ([how it was taught](research/models.md)).
+What hears your recitation is one speech model, [tajweed-v2](https://huggingface.co/Hisnlabs/tajweed-v2) (24 MB), on the processor. With it loaded, the whole browser took 400 to 570 MB of memory in tests, and up to 690 MB while reciting. After five minutes without reciting it is let go. When you recite from memory, a second one (3 MB), made for Rattil, decides from what the first one hears whether each letter and ending was right ([how it was taught](research/models.md)).
 
 A third, small one (5 MB) hears English, for the meanings you say in the Arabic course. It is loaded when you first press that microphone.
 
@@ -172,7 +172,8 @@ npm run dev
 | `src/ui`, `src/pages` | what you see. The verse: `lines.tsx` sets the lines, `strand.ts` places and moves the pills and the ball, `pour.ts` has the shapes, `ink.ts` finds the underside of a letter, `glow.tsx` is the light. `river.tsx` has the verses that are moved with the thumb, `pager.tsx` and `leaf.tsx` the pages of the mushaf, `heart.tsx` hides their words until they are said, and `src/lib/nav.ts` knows the way back |
 | `public` | the model, the text and the data |
 | `src/fonts` | the letters of the Quran text and of the mushaf pages, and fonts for browsers that misplace vowel signs. `scripts/fonts.py` makes them, and `scripts/lines.py` measures the lines of the mushaf |
-| `site` | the website: `npm run site:dev` shows it, `npm run site` makes `dist-site/`, with the app in it |
+| `site` | the website: `npm run site:dev` shows it, `npm run site` makes `dist-site/`, with the app in it. `parts.ts` has what all its pages share, and writes the numbers, parts of this README and the notes of the versions into them |
+| `src/ui/mark.ts` | the mark, a tanween. `node scripts/logo.ts` makes the icons of every system from it |
 | `src/ui/ornament.ts` | the ornament around the name of each surah. `scripts/ornament.ts` draws it |
 | `src-tauri` | the app of its own. `src/listen.rs` hears with the model, `src/lib.rs` opens the window, `gen/android` is the Android project. On the side of the page, `src/lib/native.ts` has everything that is different there |
 | `server` | the server for texts that may not be in a repository: `src` answers what has changed, with links to the files, and `jobs` fetches the texts. `npm run server` sets one up. On the side of the app, `src/lib/remote.ts` loads the files, checks and keeps them |

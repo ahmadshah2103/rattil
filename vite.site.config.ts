@@ -1,12 +1,11 @@
 // The website: `site/` with live pieces of the app in it. `npm run site` builds it, with the app itself in `app/`.
-import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { define } from './vite.config.ts';
-import { htmlOf, LEGAL } from './src/lib/legal.ts';
+import { fill, PAGES } from './site/parts.ts';
 
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const REPO: string = json('./package.json').repository.url.replace(/^git\+|\.git$/g, '');
 
 /** The verses that are on the page, as [surah, first verse, last verse]. The website needs only these, not the whole text. */
 const SHOWN: [number, number, number][] = [[1, 1, 7], [21, 33, 33], [36, 40, 40], [108, 1, 3], [109, 1, 6], [110, 1, 3], [111, 1, 5], [112, 1, 4], [113, 1, 5], [114, 1, 6]];
@@ -43,32 +42,15 @@ function verses(): Plugin {
   };
 }
 
-interface Release { tag: string; files: { name: string; size: number; url: string }[] }
-/** What can be downloaded, written into the page when it is built. `site/release.json` is made from the newest release. `RELEASE` names another file, for a try. */
-function downloads(): Plugin {
-  const at = process.env.RELEASE ?? new URL('./site/release.json', import.meta.url), release: Release | null = existsSync(at) ? JSON.parse(readFileSync(at, 'utf8')) : null;
-  const mb = (n: number) => `${Math.round(n / 1e6)} MB`;
-  const row = (test: RegExp, label: string) => { const f = release?.files.find((x) => test.test(x.name)); return f ? `<a class="btn" href="${f.url}" download>${label}<span class="size">${mb(f.size)}</span></a>` : ''; };
-  const FILES: Record<string, [RegExp, string][]> = {
-    linux: [[/\.AppImage$/, 'AppImage'], [/\.deb$/, 'Debian, Ubuntu'], [/\.rpm$/, 'Fedora']],
-    windows: [[/-setup\.exe$/, 'Installer'], [/\.msi$/, 'MSI']],
-    mac: [[/(aarch64|arm64).*\.dmg$/, 'Apple chip'], [/(x64|x86_64).*\.dmg$/, 'Intel']],
-    android: [[/android\.apk$/, 'App'], [/old-phones\.apk$/, 'For old phones']],
-  };
-  return {
-    name: 'downloads',
-    transformIndexHtml: (html) => html.replace(/<!--legal:(\w+)-->/, (_, id: string) => htmlOf(LEGAL.find((x) => x.id === id)!)).replaceAll('%REPO%', REPO).replaceAll('%SITE%', (process.env.SITE_URL ?? '').replace(/\/?$/, '/'))
-      .replace(/<!--files:(\w+) (.*?)-->/g, (_, k: string, hint: string) => { const files = FILES[k].map(([t, l]) => row(t, l)).join(''); return files ? `<p>${hint}</p><div>${files}</div>` : '<p>Soon</p>'; })
-      .replace('<!--release-->', release ? `Version ${release.tag.replace(/^v/, '')}` : ''),
-  };
-}
+/** Fills in what the pages have in common, and what comes from the app's own data. */
+const pages = (): Plugin => ({ name: 'pages', transformIndexHtml: (html, { filename }) => fill(html, /([\w-]+)\.html$/.exec(filename)![1]) });
 
 export default defineConfig({
   root: 'site',
   base: './',
   define,
   publicDir: false,
-  plugins: [react(), verses(), downloads()],
+  plugins: [react(), verses(), pages()],
   server: { fs: { allow: ['..'] } },
-  build: { target: 'es2022', outDir: '../dist-site', emptyOutDir: true, rolldownOptions: { input: ['index', 'privacy', 'terms'].map((x) => new URL(`./site/${x}.html`, import.meta.url).pathname) } },
+  build: { target: 'es2022', outDir: '../dist-site', emptyOutDir: true, rolldownOptions: { input: PAGES.map((x) => new URL(`./site/${x}.html`, import.meta.url).pathname) } },
 });
