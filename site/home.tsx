@@ -7,6 +7,7 @@ import '@fontsource/scheherazade-new/arabic-400.css';
 import '../src/styles.css';
 import './site.css';
 import './pills.tsx';
+import { system } from './system.ts';
 import quran from 'virtual:quran';
 import { play, playVoice, stop, usePlayer } from '../src/lib/audio.ts';
 import { timings } from '../src/lib/reciters.ts';
@@ -274,11 +275,11 @@ function Find() {
 }
 
 // --- the visitor's own system comes first
-const SYSTEM: Record<string, string> = { android: 'Get it for Android', ios: 'Get it for iPhone and iPad', mac: 'Get it for Mac', windows: 'Get it for Windows', linux: 'Get it for Linux' };
-/** An iPad says that it is a Mac, but a Mac has no screen to touch. */
-const system = () => { const u = navigator.userAgent; return /Android/.test(u) ? 'android' : /iPhone|iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'ios' : /Macintosh/.test(u) ? 'mac' : /Windows/.test(u) ? 'windows' : /Linux|X11/.test(u) ? 'linux' : ''; };
-const own = document.querySelector(`[data-system='${system()}']`);
-if (own) { own.classList.add('s-own'); own.parentElement!.prepend(own); document.getElementById('mine')!.textContent = SYSTEM[system()]; }
+const GET: Record<string, string> = { android: 'Get it for Android', ios: 'Get it for iPhone and iPad', mac: 'Get it for Mac', windows: 'Get it for Windows', linux: 'Get it for Linux' };
+const own = document.querySelector(`[data-system='${system}']`);
+if (own) { own.classList.add('s-own'); own.parentElement!.prepend(own); document.getElementById('mine')!.textContent = GET[system]; }
+// Whoever loads it for a Mac needs the next steps right then.
+for (const x of document.querySelectorAll('[data-system=mac] a[download]')) x.addEventListener('click', () => { document.querySelector<HTMLDetailsElement>('[data-system=mac] details')!.open = true; });
 
 const put = (el: Element | null, node: ReactNode) => { if (el) createRoot(el).render(node); };
 const at = (id: string) => document.getElementById(id);

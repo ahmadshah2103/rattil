@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--head:Help, Rattil|What to do when a Mac, Windows or a phone does not open Rattil, when it does not hear you, and other questions.-->
+</head>
+<body>
+<!--top-->
+<main id="main" class="s-page s-asks">
+  <h1>Help</h1>
+  <section>
+    <h2>Opening it the first time</h2>
+    <details class="s-fold" id="mac" data-for="mac"><summary>My Mac says “Rattil” Not Opened<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <!--mac-->
+      <p>Apple only checks apps whose makers pay for its program, and Rattil is free. Everybody can <a href="%REPO%">read its code</a>.</p>
+    </div></details>
+    <details class="s-fold" id="windows" data-for="windows"><summary>Windows says it protected my PC<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Press “More info”, then “Run anyway”. Windows says this of apps that few people have installed so far.</p>
+    </div></details>
+    <details class="s-fold" id="android" data-for="android"><summary>My phone does not let me install it<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Android asks once whether your browser may install apps. Press “Settings” in that message, switch on “Allow from this source”, and go back.</p>
+    </div></details>
+    <details class="s-fold" id="ios" data-for="ios"><summary>Is there an app for the iPhone?<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Not in the App Store. Open <a href="./app/">Rattil in Safari</a>, press “Share”, then “Add to Home Screen”. It then opens like an app.</p>
+    </div></details>
+    <details class="s-fold" id="linux" data-for="linux"><summary>The AppImage does not open<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Make it executable: in its properties, or with <code>chmod +x Rattil_*.AppImage</code>.</p>
+    </div></details>
+  </section>
+  <section>
+    <h2>Reciting</h2>
+    <details class="s-fold" id="microphone"><summary>It does not hear me<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Allow the microphone. In a browser this is beside the address, in Safari in its menu under “Settings for this website”. On a Mac, Windows and Android, the app has a button that leads to the right place.</p>
+      <p>With more than one microphone, choose yours in Settings, “Your recitation”.</p>
+    </div></details>
+    <details class="s-fold" id="wrong"><summary>It marked something I said correctly<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>That happens. Here is <a href="./how-it-works.html#accuracy">how often</a>. If you <a href="%REPO%/issues/new?template=wrong-mark.yml">report it</a>, it can get better.</p>
+    </div></details>
+    <details class="s-fold" id="teacher"><summary>Can it replace my teacher?<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>No. It helps you practise between lessons. A teacher hears much that it does not.</p>
+    </div></details>
+    <details class="s-fold" id="reading"><summary>Which reading does it follow?<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Ḥafṣ ʿan ʿĀṣim. You can set the lengths that differ within it in Settings, “Your recitation”.</p>
+    </div></details>
+  </section>
+  <section>
+    <h2>Your data</h2>
+    <details class="s-fold" id="voice"><summary>Where does my voice go?<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Nowhere. Your own device listens. More about this is in the <a href="./privacy.html">privacy policy</a>.</p>
+    </div></details>
+    <details class="s-fold" id="offline"><summary>Does it work without internet?<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>Yes, with what has been loaded once. In Settings, “Offline”, you can save the rest, like recitations and books.</p>
+    </div></details>
+    <details class="s-fold" id="move"><summary>How do I take my progress to another device?<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>In Settings, “Your progress”, save a copy, and load it on the other device. Your recordings are not in it.</p>
+    </div></details>
+    <details class="s-fold" id="update"><summary>How do I get a new version?<svg class="i"><use href="#i-down"/></svg></summary><div class="prose">
+      <p>The app shows “Update” when there is one. What you have done stays. In a browser, you always have the newest.</p>
+    </div></details>
+  </section>
+  <section class="s-else">
+    <h2>Something else?</h2>
+    <p>Ask on GitHub. You need a free account there, and everybody can read it.</p>
+    <a class="btn" href="%REPO%/issues/new/choose">Ask a question<svg class="i"><use href="#i-out"/></svg></a>
+  </section>
+</main>
+<!--foot-->
+<script type="module" src="./help.ts"></script>
+</body>
+</html>

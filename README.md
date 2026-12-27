@@ -16,7 +16,11 @@ A free tajweed coach. You recite, it listens, and it names one thing to polish. 
 - **Your recordings** of a verse are in its card in the mushaf, in the listening card of Recite, and all together under Progress. You can hear them, cut them shorter and delete them.
 - **Your data:** a journal on your device notes what you recite, repeat, miss and answer, each with its place. Under Progress you can read it, by day, with the words that keep going wrong. In Settings you can switch it off, save a copy of everything, or delete it. If you want, more of your recordings are kept, for [training better models](research/data.md). They stay on your device until you save them.
 
-## Start it
+## Get it
+
+From [the website](https://ahmadshah2103.github.io/rattil/): in the browser, or as an app for Mac, Linux and Android. If a Mac says “Not Opened”, [three steps](https://ahmadshah2103.github.io/rattil/help.html#mac) help.
+
+## Start it from the source
 
 You need [Node](https://nodejs.org) 22.12 or newer (20.19 also works).
 

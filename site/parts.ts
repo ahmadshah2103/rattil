@@ -10,7 +10,7 @@ export const REPO: string = json('package.json').repository.url.replace(/^git\+|
 
 // --- the same on every page
 /** The pages in the menu, by the names of their files. */
-export const MENU = [['how-it-works', 'How it works'], ['contribute', 'Contribute'], ['whats-new', 'What’s new']] as const;
+export const MENU = [['how-it-works', 'How it works'], ['contribute', 'Contribute'], ['whats-new', 'What’s new'], ['help', 'Help']] as const;
 export const PAGES = ['index', ...MENU.map(([id]) => id), 'privacy', 'terms'];
 const mark = `<svg viewBox="${FIELD}" aria-hidden="true"><path d="${MARK}" fill="currentColor" stroke="currentColor" stroke-width="${BOLD}" stroke-linejoin="round"/></svg>`;
 const icon = (id: string, d: string) => `<symbol id="i-${id}" viewBox="0 0 24 24">${d}</symbol>`;
@@ -95,8 +95,16 @@ const files = (r: Release | undefined, system: string, hint: string) => {
   const links = FILES[system].map(([test, label]) => { const f = r?.files.find((x) => test.test(x.name)); return f ? `<a class="btn" href="${f.url}" download>${label}<span class="size">${mb(f.size)}</span></a>` : ''; }).join('');
   return links ? `<p>${hint}</p><div>${links}</div>` : '<p>Soon</p>';
 };
-const news = (all: Release[]) => (all.length ? all.map((r) => `<article id="${r.tag}"><h2>${numberOf(r)}</h2><time datetime="${r.at}">${day(r.at)}</time><div class="prose">${markdown(r.notes || 'Small repairs.')}</div></article>`).join('\n')
+const news = (all: Release[]) => (all.length ? all.map((r) => `<article id="${r.tag}"><h2>${numberOf(r)}</h2><time datetime="${r.at}">${day(r.at)}</time><div class="prose">${markdown(r.notes.replace(/\n*\[If it does not open[^\n]*\n*$/, '') || 'Small repairs.')}</div></article>`).join('\n')
   : `<p><a href="${REPO}/releases">All versions are on GitHub</a></p>`);
+
+/** What a Mac asks the first time, with a picture of what to press. The pictures only show what the words say. */
+const mac = `<ol class="s-mac">
+  <li><div class="s-win" aria-hidden="true"><b>“Rattil” Not Opened</b><span>Move to Trash</span><span class="on">Done</span></div><p>Press “Done”.</p></li>
+  <li><div class="s-win wide" aria-hidden="true"><b>Security</b><p>“Rattil” was blocked to protect your Mac.</p><span class="on">Open Anyway</span></div><p>Open System Settings, “Privacy &amp; Security”. Scroll down to “Security”, and press “Open Anyway”.</p><a class="btn s-open" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security">Open these settings</a></li>
+  <li><div class="s-win" aria-hidden="true"><b>Open “Rattil”?</b><span class="on">Open Anyway</span></div><p>Press “Open Anyway” or “Open”, and enter the password of your Mac. It does not ask again.</p></li>
+</ol>
+<p class="s-gone">No “Open Anyway” there? It goes away after about an hour. Open Rattil again, and it is back.</p>`;
 
 /** Sound, as it looks: the same picture every time. */
 const wave = () => { const n = 34, h = (i: number) => 6 + 58 * Math.abs(Math.sin(i * 0.55) * Math.sin(i * 1.7 + 0.6)) * Math.sin((Math.PI * (i + 1)) / (n + 1)) ** 0.7; return `<svg viewBox="0 0 ${n * 6 - 3} 70" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<rect x="${i * 6}" y="${(35 - h(i) / 2).toFixed(1)}" width="3" height="${h(i).toFixed(1)}" rx="1.5"/>`).join('')}</svg>`; };
@@ -107,7 +115,7 @@ export function fill(html: string, page: string): string {
   return html
     .replace(/<!--head:(.+?)\|(.+?)-->/, (_, a: string, b: string) => head(a, b)).replace('<!--top-->', () => top(page)).replace('<!--foot-->', () => foot)
     .replace(/<!--legal:(\w+)-->/, (_, id: string) => htmlOf(LEGAL.find((x) => x.id === id)!))
-    .replace(/<!--readme:(.+?)-->/g, (_, h: string) => readme(h)).replace('<!--wave-->', wave).replace('<!--news-->', () => news(all))
+    .replace(/<!--readme:(.+?)-->/g, (_, h: string) => readme(h)).replace('<!--wave-->', wave).replace('<!--mac-->', mac).replace('<!--news-->', () => news(all))
     .replace(/<!--files:(\w+) (.*?)-->/g, (_, system: string, hint: string) => files(all[0], system, hint)).replace('<!--release-->', all[0] ? `Version ${numberOf(all[0])}` : '')
     .replaceAll('%REPO%', REPO).replaceAll('%SITE%', (process.env.SITE_URL ?? '').replace(/\/?$/, '/'))
     .replace(/%([A-Z]+)%/g, (x, k: string) => n[k] ?? x);

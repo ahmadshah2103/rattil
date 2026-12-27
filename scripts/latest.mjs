@@ -26,9 +26,12 @@ export function notesOf(tag, cwd, before = '') {
   return before ? git('log', '--no-merges', '--invert-grep', '--extended-regexp', '--grep=^Version [0-9.]+$', '--format=- %s', `${before}..${tag}`, '--', ...APP) : 'The first release.';
 }
 
+/** Under the notes on GitHub: people download there too, and a Mac does not simply open it. The website and the apps leave this line out. */
+export const firstTime = (repository) => { const [owner, name] = repository.split('/'); return `[If it does not open the first time](https://${owner}.github.io/${name}/help.html)`; };
+
 if (process.argv[1]?.endsWith('latest.mjs')) {
   const [folder, repository, tag] = process.argv.slice(2), notes = notesOf(tag), x = latest(folder, repository, tag, notes);
-  writeFileSync('notes.md', `${notes}\n`);
+  writeFileSync('notes.md', `${notes}\n\n${firstTime(repository)}\n`);
   if (x) writeFileSync(join(folder, 'latest.json'), JSON.stringify(x, null, 1));
   console.log(x ? `For ${Object.keys(x.platforms).join(', ')}` : 'Not signed: the apps can only say that there is a new version.');
 }
