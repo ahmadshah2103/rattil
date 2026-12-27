@@ -4,6 +4,7 @@
 name: Website
 on:
   push: { branches: [main] }
+  # When the notes of a version are changed by hand, or one is taken back. A new one is told by apps.yml.
   release: { types: [published, edited, deleted] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
