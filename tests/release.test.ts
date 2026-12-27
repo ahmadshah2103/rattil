@@ -103,3 +103,11 @@ test('a phone gets the file for its processor', () => {
   assert.equal(fileFor(['x86_64', 'arm64-v8a'], files), '2');
   assert.match(whyNot(5, 'INSTALL_FAILED').more, /Save a copy of your data/);
 });
+
+test('Windows can hold every file: it knows no "con" or "aux", no "?" in a name, and no two that differ only in their capitals', (t) => {
+  const r = spawnSync('git', ['ls-files', '-z'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.status !== 0) return t.skip('not from git');
+  const files = r.stdout.split('\0').filter(Boolean), small = files.map((f) => f.toLowerCase());
+  assert.deepEqual(files.filter((f) => f.split('/').some((x) => /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(x) || /[<>:"|?*\\]|[ .]$/.test(x))), []);
+  assert.equal(new Set(small).size, small.length);
+});

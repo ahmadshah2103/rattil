@@ -1,4 +1,4 @@
-// melody of every recitation, word by word: node con.ts <part> <parts>  -> JSON lines
+// melody of every recitation, word by word: node melody.ts <part> <parts>  -> JSON lines
 import { readFileSync } from 'node:fs'; import { pitch, at } from './pitch.ts'; import { verse, index, clip } from '../lab.ts'; import { clips, open } from '../retalab.ts'; import { judge } from '/rattil/src/lib/engine/judge.ts'; import { V } from '/rattil/src/lib/engine/align.ts';
 const [,,part,parts]=process.argv.map(Number);const S='/work/ml/st2/';const buf=(p:string)=>{const b=readFileSync(p);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length);};
 type J={set:string,who:string,v:string,get:()=>{ws:any[],post:any,x:Int16Array}};const jobs:J[]=[];
