@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { words, splitBasmala, type Word } from '/rattil/src/lib/tajweed/text.ts';
+import { read } from '/rattil/src/lib/tajweed/phonetize.ts';
+import { V } from '/rattil/src/lib/engine/align.ts';
+const S='/work/';
+const Q = JSON.parse(readFileSync('/rattil/public/data/quran.json','utf8'));
+export const start = (()=>{let n=0;return Q.surahs.map((s:any)=>{const a=n;n+=s.ayahs;return a;});})();
+export const verse = (s:number,a:number): Word[] => words(splitBasmala(s,a,Q.text[start[s-1]+a-1]).text);
+export const index: [string,number,number][] = JSON.parse(readFileSync(S+'bin/index.json','utf8'));
+const f32=(p:string)=>{const b=readFileSync(p);return new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));};
+const i16=(p:string)=>{const b=readFileSync(p);return new Int16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));};
+export const clip=(k:string)=>{const lp=f32(S+(process.env.BIN??'bin/')+k+'.lp');return {post:{lp,T:lp.length/V},x:i16(S+'bin/'+k+'.pcm')};};
+export const labels = JSON.parse(readFileSync(S+'qdat/labels.json','utf8'));
+export { read };

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Rattil listens to your recitation, on this computer only.</string>
+  <key>NSLocationUsageDescription</key>
+  <string>Your place is used for the prayer times, on this computer only.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>Your place is used for the prayer times, on this computer only.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Rattil updates itself from its source, which is in this folder.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Rattil updates itself from its source, which is in this folder.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Rattil updates itself from its source, which is in this folder.</string>
+</dict>
+</plist>

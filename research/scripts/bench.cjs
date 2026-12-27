@@ -1,0 +1,16 @@
+// speed of the model in the browser, on a page with several threads allowed: node bench.cjs '<json list of {model,threads,wasm,frames[],opt}>'
+const { chromium } = require('playwright');const fs=require('fs');const http=require('http');const R='/rattil/';
+const jobs=JSON.parse(process.argv[2]);
+const html=`<!doctype html><script type="module">
+import * as ort from '/ort.mjs';
+window.run=async(j)=>{const w=new Worker('/w.js',{type:'module'});return new Promise((ok,no)=>{w.onmessage=e=>{ok(e.data);w.terminate();};w.onerror=e=>no(e.message);w.postMessage(j);});};window.ok=true;</script>`;
+const worker=`import * as ort from '/ort.mjs';
+onmessage=async(e)=>{const j=e.data;try{ort.env.wasm.wasmPaths=j.wasm?{wasm:'/wasm/'+j.wasm+'.wasm',mjs:'/wasm/'+j.wasm+'.mjs'}:'/std/';ort.env.wasm.numThreads=j.threads;ort.env.logLevel='error';
+ const b=new Uint8Array(await(await fetch('/model/'+encodeURIComponent(j.model))).arrayBuffer());const t0=performance.now();const s=await ort.InferenceSession.create(b,{executionProviders:['wasm'],graphOptimizationLevel:j.opt||'all',enableCpuMemArena:true,...(j.so||{})});const load=performance.now()-t0;const out={load:Math.round(load),iso:crossOriginIsolated};
+ for(const n of j.frames){const d=new Float32Array(80*n).map((_,i)=>Math.sin(i*0.7)*0.3-0.2);const t=[];for(let k=0;k<(j.reps||9);k++){const a=performance.now();const r=await s.run({mel:new ort.Tensor('float32',d,[1,80,n]),riwaya:new ort.Tensor('int64',BigInt64Array.of(0n),[1])});Object.values(r).forEach(x=>x.dispose());t.push(performance.now()-a);}t.shift();t.sort((x,y)=>x-y);out[n]=Math.round(t[t.length>>1])+' ('+Math.round(t[0])+'-'+Math.round(t[t.length-1])+')';}postMessage(out);}catch(x){postMessage({error:String(x&&x.message||x).slice(0,300)});}};`;
+const D=R+'node_modules/onnxruntime-web/dist/';
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const h={'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp','Cross-Origin-Resource-Policy':'same-origin'};let f=null,t='application/javascript';
+ if(u==='/'){r.writeHead(200,{...h,'content-type':'text/html'});return r.end(html);}if(u==='/w.js'){r.writeHead(200,{...h,'content-type':t});return r.end(worker);}
+ if(u==='/ort.mjs')f=D+'ort.wasm.min.mjs';else if(u.startsWith('/std/'))f=D+u.slice(5);else if(u.startsWith('/wasm/'))f=__dirname+'/wasm/'+u.slice(6);else if(u.startsWith('/model/'))f=u.slice(7).startsWith('/')?u.slice(7):__dirname+'/'+u.slice(7);
+ if(f&&fs.existsSync(f)){r.writeHead(200,{...h,'content-type':f.endsWith('.wasm')?'application/wasm':t});return fs.createReadStream(f).pipe(r);}r.writeHead(404,h);r.end();});
+srv.listen(0,async()=>{const b=await chromium.launch({args:(process.env.FLAGS||'').split(' ').filter(Boolean)});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log('con',m.text().slice(0,200));});await p.goto('http://localhost:'+srv.address().port+'/');await p.waitForFunction('window.ok');for(const j of jobs){const r=await p.evaluate(j=>window.run(j),j);console.log((j.name||j.model.split('/').pop()+(j.wasm?' '+j.wasm:'')).padEnd(34),'threads',j.threads,JSON.stringify(r));}await b.close();srv.close();});

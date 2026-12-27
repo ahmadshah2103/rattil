@@ -1,0 +1,25 @@
+name: It marked something that was right
+description: Rattil objected to a word, a letter or a length that you said correctly, or missed a mistake.
+title: 'Wrong mark in '
+labels: [listening]
+body:
+  - type: input
+    id: verse
+    attributes: { label: Which verse, placeholder: '108:1' }
+    validations: { required: true }
+  - type: textarea
+    id: said
+    attributes: { label: What did Rattil say, description: 'The hint, word for word, and which word or letter it was about.' }
+    validations: { required: true }
+  - type: textarea
+    id: really
+    attributes: { label: What did you really recite, description: 'If a teacher has listened to you, say so.' }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Device and microphone, placeholder: 'Android phone, Chrome, built-in microphone' }
+  - type: textarea
+    id: recording
+    attributes:
+      label: The recording, only if you want to
+      description: 'The result has a button that saves it. Everybody can hear what you attach here. GitHub does not take sound files as they are, so put the file into a zip first.'

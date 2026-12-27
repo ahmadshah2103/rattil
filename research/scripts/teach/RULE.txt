@@ -1,0 +1,5 @@
+Written before any result was seen, 26 December 2026, 04:55 UTC.
+Stage 2 only if the teacher's own output (not its heads for al-Ikhlas, which very probably learned from the same recordings) is better than our 2.6 MB decision model
+(a) on RetaSy recordings judged by people: difference in telling apart, 95 % range over people drawn again and again wholly above 0; or
+(b) on marked real mistakes in al-Ikhlas (missing qalqalah, vowel left out, other vowel): found at 5 % false doubts, 95 % range wholly above 0, and it does not mostly write the expected sound there.
+Planted mistakes do not count.

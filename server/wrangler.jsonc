@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rattil",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "account_id": "56b7032a9ccafa024cfc62209bdf174e",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // Nothing about whoever asks is written down.
+  "observability": { "enabled": false },
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "rattil",
+      // Only for trying it out on this machine: they open nothing but the storage that Wrangler makes up here.
+      "local_dev": { "experimental_s3_credentials": { "accessKeyId": "only-here", "secretAccessKey": "only-here-too" } }
+    }
+  ],
+  "ratelimits": [{ "name": "CALM", "namespace_id": "4001", "simple": { "limit": 60, "period": 60 } }],
+  "vars": { "STORAGE": "https://56b7032a9ccafa024cfc62209bdf174e.r2.cloudflarestorage.com/rattil" }
+  // READ_ID, READ_SECRET and PUBLISH are secrets. They are entered once with `npm run server`, and never stand in a file.
+}

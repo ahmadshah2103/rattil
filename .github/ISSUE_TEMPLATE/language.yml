@@ -1,0 +1,12 @@
+name: Offer a translation
+description: You would like to translate the app into your language.
+title: 'Translation into '
+labels: [language]
+body:
+  - type: input
+    id: language
+    attributes: { label: Which language }
+    validations: { required: true }
+  - type: textarea
+    id: you
+    attributes: { label: 'How well do you know it, and do you know the words of tajweed in it' }

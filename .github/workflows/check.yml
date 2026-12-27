@@ -1,0 +1,34 @@
+# Builds and tests every change that is sent in. It knows no secrets, so it may run what others have written.
+# It waits until the repository is public, because every run would cost some of the account's free minutes before.
+name: Check
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: 'check-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  page:
+    name: Page
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+  app:
+    name: App of its own
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      # Only that there is a page matters here, not what is on it.
+      - run: mkdir -p dist && cp -r public/. dist/ && cp index.html dist/
+      - run: cargo clippy --locked -- -D warnings && cargo test --locked
+        working-directory: src-tauri

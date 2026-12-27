@@ -1,0 +1,8 @@
+// node pace.ts <secs|0> <own> : how many holds are doubted at a changing pace, with a pace that follows
+import { readdirSync, readFileSync } from 'node:fs'; import { NEAR } from '/rattil/src/lib/engine/measure.ts'; import { judge } from '/rattil/src/lib/engine/judge.ts'; import { V } from '/rattil/src/lib/engine/align.ts'; import { clips, open } from '../retalab.ts'; import { verse } from '../lab.ts';
+const [,,secs,own,show]=process.argv;NEAR.secs=+secs||1e9;NEAR.own=+own;const buf=(p:string)=>{const b=readFileSync(p);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length);};
+const by=new Map<string,Map<string,any>>(),Q:any={};
+for(const f of readdirSync('pcm').filter(x=>x.endsWith('.json'))){const j=JSON.parse(readFileSync('pcm/'+f,'utf8')),k='pcm/'+f.slice(0,-5),lp=new Float32Array(buf(k+'.lp')),x=new Int16Array(buf(k+'.pcm'));const m=/__(\d{3})(\d{3})/.exec(j.id);const c=m?null:clips.find(c=>'reta'+c[0]===j.id)!;const ws=m?verse(+m[1],+m[2]):verse(c![1],c![2]).slice(c![3],c![4]);
+ const r=judge(ws,{lp,T:lp.length/V},x),q=Q[`${j.set} ${j.f1} ${j.f2}`]??={n:0,holds:0,short:0,long:0,natShort:0,natLong:0,longShort:0,humShort:0};q.n++;
+ for(const w of r.words)for(const h of w.holds){q.holds++;if(h.verdict==='ok')continue;q[h.verdict]++;const nat=h.target===2&&h.kind==='madd';if(h.kind==='nasal')q.humShort++;else if(nat)q[h.verdict==='short'?'natShort':'natLong']++;else if(h.verdict==='short')q.longShort++;if(show)console.log(j.id,j.f1,j.f2,ws[w.w].text,h.rule,h.target,h.counts.toFixed(1),h.verdict,(h.t1-h.t0).toFixed(2),r.pace.toFixed(2));}}
+for(const k of Object.keys(Q).sort())console.log(k.padEnd(16),Object.entries(Q[k]).map(([a,b])=>a+' '+b).join('  '));

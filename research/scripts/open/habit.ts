@@ -1,0 +1,14 @@
+// Does the app name a habit where there is none? Every verse of the three held-out professionals is judged, noted as in the journal, and the habits are looked for in each surah and in all that one reciter said.
+// node habit.ts <part> <parts> <out>, then node habit.ts sum <out…>
+import { openSync, readFileSync, readSync, writeFileSync } from 'node:fs'; import { nativeModel } from '/work/native/nat.ts'; import { idx, setQuran, wordsOf } from '/rattil/src/lib/quran.ts'; import { quietOf } from '/rattil/src/lib/journal.ts'; import { tally } from '/rattil/src/lib/store.ts'; import { habits } from '/rattil/src/lib/habits.ts';
+import { Session } from '/rattil/src/lib/engine/live.ts'; import { DEFAULT_WAY } from '/rattil/src/lib/tajweed/phonetize.ts';
+const WAYS:Record<string,any>={'30.0':{munfasil:2,muttasil:4,arid:2}},wayOf=(m:string)=>WAYS[m]??DEFAULT_WAY; // as the data set describes each reciter (madd_monfasel_len …)
+const S='/work/open/test/';setQuran(JSON.parse(readFileSync('/rattil/public/data/quran.json','utf8')));
+if(process.argv[2]==='sum'){const all=process.argv.slice(3).flatMap(f=>JSON.parse(readFileSync(f,'utf8'))) as any[];all.sort((a,b)=>a.n-b.n);const by=(k:(e:any)=>string)=>{const m=new Map<string,any[]>();for(const e of all)m.set(k(e),[...(m.get(k(e))??[]),e]);return m;};
+ for(const [name,m] of [['surahs',by(e=>e.who+' '+e.s)],['reciters',by(e=>e.who)]] as const){let q=0;for(const [k,l] of m){const h=habits(l);if(h.length){q++;console.log('  ',name,k,h.map(x=>`${x.rule??x.letter} ${x.how||'∅'} ${x.off}/${x.asked}`).join(' ; '));}}console.log(name,m.size,'with a habit',q);}
+ console.log('verses',all.length,'holds and hums doubted',all.reduce((n,e)=>n+e.holds.length,0),'letters',all.reduce((n,e)=>n+e.letters.length,0));}
+else{const [,,part,parts,out]=process.argv,real=await nativeModel('/rattil/public/model/tajweed-v2-int7.onnx'),fd:any={},notes:any[]=[];let n=0;
+ for(const [m,s,a,len,ps] of JSON.parse(readFileSync(S+'verses.json','utf8'))){const i=n++;if(i%+parts!==+part)continue;const v=idx(s,a),ws=wordsOf(v);if(ws.length!==len)continue;fd[m]??=openSync(`${S}${m}.pcm`,'r');const seg=ps.map((p:any)=>{const b=Buffer.alloc(p[2]*2);readSync(fd[m],b,0,p[2]*2,p[1]*2);return new Int16Array(b.buffer,b.byteOffset,p[2]);}),gap=6400,x=new Int16Array(seg.reduce((q:number,y:any)=>q+y.length+gap,gap));let at=gap;for(const y of seg){x.set(y,at);at+=y.length+gap;}
+  let q=9;for(let k=0;k<x.length;k++){q=(q*16807)%2147483647;x[k]=Math.max(-32768,Math.min(32767,x[k]+Math.round((q/2147483647-.5)*33)));}
+  const g=new Session(ws,real as any,wayOf(m));g.push(Float32Array.from(x,z=>z/32768));const r=await g.finish();notes.push({n:i,who:m,s,...quietOf(r,v,(w:any)=>w.w,tally(r,r.words.map((w:any)=>w.bounces.length)))});}
+ writeFileSync(out,JSON.stringify(notes));console.log(part,notes.length);}

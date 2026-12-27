@@ -1,0 +1,13 @@
+import { readFileSync, readdirSync } from 'node:fs'; import { clips, open } from '../retalab.ts'; import { verse } from '../lab.ts';
+const D='/work/native/libC/lib';const { judge }=await import(D+'/engine/judge.ts');const { V }=await import(D+'/engine/align.ts');
+const bs=clips.filter(c=>c[1]===1&&c[2]===1&&c[3]===0&&c[4]===4&&c[5]!=='not_related_quran'&&c[5]!=='not_match_aya'&&c[11]>2&&c[11]<7).slice(0,40).map(c=>{const o=open(c),r=judge(o.ws,o.post,o.x);return {lp:o.post.lp,x:o.x,ok:r.fit>.8};}).filter(z=>z.ok).slice(0,12);
+type R={k:string,fit:number,heard:number,share:number,known:number};const rows:R[]=[];const add=(k:string,ws:any[],post:any,x:any)=>{const r=judge(ws,post,x);rows.push({k,fit:r.fit,heard:r.heard,share:r.share,known:r.known});return r;};
+let i=0;const right=clips.filter(c=>c[5]==='correct');const front=(o:any,n:number)=>{/* n basmalas in front of it */let lp=o.post.lp,x=o.x;for(let k=0;k<n;k++){const z=bs[(i+k)%bs.length],n0=Math.floor(z.x.length/320),h=z.lp.subarray(0,(20+n0)*V);const l=new Float32Array(h.length+lp.length-20*V);l.set(h);l.set(lp.subarray(20*V),h.length);const y=new Int16Array(n0*320+x.length);y.set(z.x.subarray(0,n0*320));y.set(x,n0*320);lp=l;x=y;}return {post:{lp,T:lp.length/V},x};};
+for(const c of clips){const L=c[5];if(L!=='not_related_quran'&&L!=='not_match_aya'&&L!=='correct'&&L!=='in_correct')continue;const o=open(c);const r=add(L,o.ws,o.post,o.x);if(L!=='correct')continue;
+ for(const k of [37,151]){const z=right[(i*7+k)%right.length];if(z[1]===c[1]&&z[2]===c[2])continue;add('another verse',verse(z[1],z[2]).slice(z[3],z[4]),o.post,o.x);}i++;
+ if(!(c[1]===1&&c[2]===1)){let z=front(o,1);add('basmala first',o.ws,z.post,z.x);if(o.ws.length<=5){z=front(o,2);add('short, two formulas',o.ws,z.post,z.x);}}
+ if(o.ws.length>=4&&r.words.every((w:any)=>w.status==='ok')){const w=Math.max(0,Math.ceil(o.ws.length*.25)-1),T=Math.min(o.post.T,Math.round((r.words[w].t1+.4)/.02)+12),cut={post:{lp:o.post.lp.subarray(0,T*V),T},x:o.x.subarray(0,Math.max(0,(T-20)*320))};add('stops early',o.ws,cut.post,cut.x);const z=front(cut,1);add('basmala, stops early',o.ws,z.post,z.x);}}
+const kinds=[...new Set(rows.map(r=>r.k))];const show=(n:string,f:(r:R)=>boolean)=>console.log(n.padEnd(34),kinds.map(k=>{const q=rows.filter(r=>r.k===k);return k+' '+(100*q.filter(f).length/q.length).toFixed(1);}).join(' | '));
+show('fit',r=>r.fit>=.45);show('fit & (heard .4 or share .5)',r=>r.fit>=.45&&(r.heard>=.4||r.share>=.5));
+for(const K of [7,8,9,10,12,14])show(`fit & (heard .4|share .5|known ${K})`,r=>r.fit>=.45&&(r.heard>=.4||r.share>=.5||r.known>=K));
+for(const K of [8,10])show(`fit & (heard .4|share .51|known ${K})`,r=>r.fit>=.45&&(r.heard>=.4||r.share>=.51||r.known>=K));

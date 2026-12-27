@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Rattil",
+  "version": "../package.json",
+  "identifier": "io.github.ahmadshah2103.rattil",
+  "build": {
+    "beforeDevCommand": "npm run dev -- --port 5173 --strictPort",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Rattil",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 340,
+        "minHeight": 520,
+        "center": true,
+        "visible": false,
+        "zoomHotkeysEnabled": true,
+        "backgroundThrottling": "disabled"
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "worker-src": "'self' blob:",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "media-src": "'self' blob: https://everyayah.com",
+        "connect-src": "'self' ipc: http://ipc.localhost blob: https://everyayah.com https://raw.githubusercontent.com https://api.github.com https://rattil.ahmad1911491.workers.dev https://56b7032a9ccafa024cfc62209bdf174e.r2.cloudflarestorage.com"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/ahmadshah2103/rattil/releases/latest/download/latest.json"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Education",
+    "publisher": "Ahmad Shah",
+    "shortDescription": "A tajweed coach that listens to you recite",
+    "longDescription": "Recite, and see how each letter is held, hummed and bounced. Rattil listens on your own device: nothing you say leaves it.",
+    "copyright": "Copyright © 2026 Ahmad Shah. GPL-3.0-only",
+    "licenseFile": "../LICENSE",
+    "homepage": "https://github.com/ahmadshah2103/rattil",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "linux": {
+      "deb": { "depends": ["gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"] },
+      "rpm": { "depends": ["gstreamer1-plugins-base", "gstreamer1-plugins-good"] },
+      "appimage": { "bundleMediaFramework": true }
+    },
+    "macOS": { "signingIdentity": "-", "minimumSystemVersion": "13.3", "entitlements": "Entitlements.plist" },
+    "android": { "minSdkVersion": 26 },
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" }, "nsis": { "installMode": "currentUser" } }
+  }
+}

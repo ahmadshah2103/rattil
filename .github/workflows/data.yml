@@ -1,0 +1,45 @@
+# Refreshes what the app reads from the server: the English words twice a week (Quran.com wants it at least every 7 days), the books of
+# hadith once a month (as sunnah.com asks). Nothing of it goes into the repository. The keys are secrets, entered with `npm run server`.
+name: Data
+on:
+  schedule:
+    - cron: '23 3 * * 1,4'
+    - cron: '41 2 3 * *'
+  workflow_dispatch:
+    inputs:
+      what: { type: choice, options: [all, words, hadith], default: all }
+permissions: { contents: read, actions: write }
+concurrency: { group: data }
+jobs:
+  words:
+    name: Words
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '23 3 * * 1,4') || inputs.what == 'words' || inputs.what == 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: node --no-warnings server/jobs/words.ts "$RUNNER_TEMP/out"
+        env: { QF_ID: '${{ secrets.QF_ID }}', QF_SECRET: '${{ secrets.QF_SECRET }}' }
+      - run: node --no-warnings server/jobs/publish.ts "$RUNNER_TEMP/out"
+        env: { RATTIL_PUBLISH: '${{ secrets.RATTIL_PUBLISH }}' }
+      # GitHub stops the schedule of a public project in which nothing has happened for 60 days. This starts the count anew.
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/data.yml/enable"
+        env: { GH_TOKEN: '${{ github.token }}' }
+  hadith:
+    name: Hadith
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '41 2 3 * *') || inputs.what == 'hadith' || inputs.what == 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: node --no-warnings server/jobs/sunnah.ts "$RUNNER_TEMP/theirs"
+        env: { SUNNAH_KEY: '${{ secrets.SUNNAH_KEY }}' }
+      - run: node --no-warnings server/jobs/hadith.ts "$RUNNER_TEMP/theirs" "$RUNNER_TEMP/out"
+      # The Muwatta did not come from the API, so it is taken back.
+      - run: node --no-warnings server/jobs/publish.ts "$RUNNER_TEMP/out" malik
+        env: { RATTIL_PUBLISH: '${{ secrets.RATTIL_PUBLISH }}' }

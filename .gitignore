@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-site/
+site/release.json
+.vite/
+*.log
+*.zip
+.env*
+.DS_Store
+src-tauri/target/
+src-tauri/gen/schemas/
+server/.wrangler/
+server/.dev.vars
+
+# Texts that may not be passed on: some tests read them when they are here (CONTRIBUTING.md).
+private/

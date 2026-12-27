@@ -1,0 +1,16 @@
+name: A lesson is wrong or unclear
+description: Something about a rule, a letter, a meaning or a transliteration is not right.
+title: 'Lesson: '
+labels: [teaching]
+body:
+  - type: input
+    id: where
+    attributes: { label: Where is it, placeholder: 'The lesson “Hidden n”, or the word in 2:255' }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: 'What does it say, and what should it say' }
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: How do you know, description: 'You teach it, or there is a book or a page that says so. In recitation Rattil follows Ḥafṣ ʿan ʿĀṣim.' }

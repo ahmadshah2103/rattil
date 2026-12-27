@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The ground of the page, as in src/styles.css. It shows until the page is there. -->
+    <color name="ground">#FFF8F8F6</color>
+</resources>

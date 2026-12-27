@@ -1,0 +1,33 @@
+# Builds the website, with the app in `app/`, and puts it on GitHub Pages.
+# It waits until the repository is public, because Pages is free only for public ones.
+# Before the first run: Settings, Pages, Source: "GitHub Actions".
+name: Website
+on:
+  push: { branches: [main] }
+  release: { types: [published, edited, deleted] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  website:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Find what the newest release has to download
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view --json tagName,assets --jq '{tag: .tagName, files: [.assets[] | {name, size, url}]}' > site/release.json || rm -f site/release.json
+      - run: npm run site
+        env: { SITE_URL: '${{ steps.pages.outputs.base_url }}' }
+      - run: npm test
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: dist-site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

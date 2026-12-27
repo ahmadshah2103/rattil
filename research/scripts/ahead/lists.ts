@@ -1,0 +1,7 @@
+// The verses in which one hum follows another with only a short sound between them (as in 2:18), and the letters that open surahs, from the reciters who taught nothing here.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'; import { idx, setQuran, wordsOf } from '/rattil/src/lib/quran.ts'; import { DEFAULT_WAY, read } from '/rattil/src/lib/tajweed/phonetize.ts';
+const S='/work/';setQuran(JSON.parse(readFileSync('/rattil/public/data/quran.json','utf8')));
+const V=JSON.parse(readFileSync(S+'open/test/verses.json','utf8')) as any[],out:any[]=[];
+for(const [m,s,a,n,ps] of V){const ws=wordsOf(idx(s,a));if(ws.length!==n||ps.length!==1)continue;const p=read(ws,{way:DEFAULT_WAY,breaths:[[0,n-1]],open:false}).phones;let near=false;const long=p.map((x:any,i:number)=>x.kind==='nasal'?i:-1).filter((i:number)=>i>=0);for(let i=1;i<long.length;i++)if(long[i]-long[i-1]<=3)near=true;if(near)out.push({name:`${m}-${s}:${a}`,f:S+`open/test/${m}.pcm`,o:ps[0][1],n:ps[0][2],s,a});}
+const open:any[]=[];for(const m of['9.0','13.0','30.0']){const f=S+`open/more/open_${m}.jsonl`;if(!existsSync(f))continue;for(const l of readFileSync(f,'utf8').trim().split('\n')){const r=JSON.parse(l),s=r.start_span.sura_idx;if(open.some(x=>x.name===`${m}-${s}:1`))continue;open.push({name:`${m}-${s}:1`,f:f.replace('.jsonl','.pcm'),o:r.o,n:r.n,s,a:1,to:[r.end_span.aya_idx,r.end_span.uthmani]});}}
+writeFileSync('hums.json',JSON.stringify(out));writeFileSync('open.json',JSON.stringify(open));console.log('hum after hum',out.length,'openings',open.length);

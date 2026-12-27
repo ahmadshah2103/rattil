@@ -1,0 +1,8 @@
+// Single clips of names, before and now: what is shown when another answer was asked for, and whether it fits its own
+import { readFileSync } from 'node:fs'; import * as ort from 'onnxruntime-web/wasm';
+import { Ear } from '/rattil/src/lib/ear/ear.ts'; import { Reading } from '/rattil/src/lib/ear/reader.ts'; import { named } from '/rattil/src/lib/ear/names.ts'; import { Reading as Old } from '/work/main-wt/src/lib/ear/reader.ts';
+ort.env.wasm.numThreads=1;ort.env.logLevel='error';const M='/rattil/public/model/',bytes=(f:string)=>{const b=readFileSync(f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length) as ArrayBuffer;};
+const ear=await Ear.open(new Uint8Array(bytes(M+'english.onnx')),bytes(M+'english.bin')),L=JSON.parse(readFileSync('w-names.json','utf8')),T:any={};
+for(const l of L){const x=Float32Array.from(new Int16Array(bytes(`w-names/${l.id}.wav`),44),v=>v/32768),P=[l.word],o=new Old(ear.reader,P),r=new Reading(ear.reader,P),q=new Reading(ear.reader,['mercy']);ear.reset();ear.push(new Float32Array(3200));ear.push(x);ear.push(new Float32Array(14400));while(await ear.step({hear:(h:Float32Array)=>{o.hear(h);r.hear(h);q.hear(h);}} as any));
+const t=T[l.word]??={n:0,before:0,now:0,'written right before':0,'written right now':0},a=o.closest(),b=r.closest(),f=named(q.free(),['mercy']),s=new RegExp(l.word,'i');t.n++;t.before+=+!!(a&&a.by>=0);t.now+=+!!(b&&b.by>=0);t['written right before']+=+s.test(o.free());t['written right now']+=+s.test(f);if(/prophet|quran/.test(l.word))console.log(l.id,l.word,'|',o.free(),a&&a.by>=0?'✓':'✗','|',f,b&&b.by>=0?'✓':'✗',q.closest()?.by??'');}
+console.log(JSON.stringify(T,null,1).replace(/\n\s{2,}/g,' '));
