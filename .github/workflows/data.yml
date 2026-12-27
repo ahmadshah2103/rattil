@@ -11,9 +11,19 @@ on:
 permissions: { contents: read, actions: write }
 concurrency: { group: data }
 jobs:
+  # Without the keys there is nothing to do: in a copy of this project, or in the public one when another one looks after the data.
+  keys:
+    name: Which keys there are
+    runs-on: ubuntu-latest
+    outputs: { there: '${{ steps.look.outputs.there }}' }
+    steps:
+      - id: look
+        run: if [ "$THERE" = true ]; then echo "there=yes" >> "$GITHUB_OUTPUT"; else echo "::notice::The secret RATTIL_PUBLISH is not set here, so nothing is refreshed."; fi
+        env: { THERE: "${{ secrets.RATTIL_PUBLISH != '' }}" }
   words:
     name: Words
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '23 3 * * 1,4') || inputs.what == 'words' || inputs.what == 'all' }}
+    needs: keys
+    if: ${{ needs.keys.outputs.there && ((github.event_name == 'schedule' && github.event.schedule == '23 3 * * 1,4') || inputs.what == 'words' || inputs.what == 'all') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -30,7 +40,8 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
   hadith:
     name: Hadith
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '41 2 3 * *') || inputs.what == 'hadith' || inputs.what == 'all' }}
+    needs: keys
+    if: ${{ needs.keys.outputs.there && ((github.event_name == 'schedule' && github.event.schedule == '41 2 3 * *') || inputs.what == 'hadith' || inputs.what == 'all') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
