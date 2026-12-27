@@ -126,3 +126,14 @@ test('Windows can hold every file: it knows no "con" or "aux", no "?" in a name,
   assert.deepEqual(files.filter((f) => f.split('/').some((x) => /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(x) || /[<>:"|?*\\]|[ .]$/.test(x))), []);
   assert.equal(new Set(small).size, small.length);
 });
+
+test('the icon on a Mac has a look of its own for the dark', () => {
+  const at = (p: string) => fileURLToPath(new URL(`../src-tauri/${p}`, import.meta.url)), of = (x: { appearance?: string; value: { solid: string } }[], look?: string) => x.find((y) => y.appearance === look)!.value.solid;
+  const icon = JSON.parse(readFileSync(at('icons/source/Icon.icon/icon.json'), 'utf8')) as Record<'fill-specializations', Parameters<typeof of>[0]> & { groups: { layers: Record<'fill-specializations', Parameters<typeof of>[0]>[] }[] };
+  const light = (c: string) => Number(c.split(':')[1].split(',')[0]), ground = icon['fill-specializations'], ink = icon.groups[0].layers[0]['fill-specializations'];
+  assert.ok(light(of(ground)) - light(of(ink)) > .8, 'dark on light'); assert.ok(light(of(ink, 'dark')) - light(of(ground, 'dark')) > .8, 'light on dark');
+  // What Apple's tools made of it is in the app, under the name that Info.plist says.
+  assert.ok((JSON.parse(readFileSync(at('tauri.conf.json'), 'utf8')) as { bundle: { icon: string[] } }).bundle.icon.includes('icons/Assets.car'));
+  assert.ok(readFileSync(at('icons/Assets.car')).includes('NSAppearanceNameDarkAqua'));
+  assert.match(readFileSync(at('Info.plist'), 'utf8'), /<key>CFBundleIconName<\/key>\s*<string>Icon<\/string>/);
+});

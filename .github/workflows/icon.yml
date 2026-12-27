@@ -1,0 +1,29 @@
+# Compiles the icon for macOS 26 and later, which only Apple's tools can do, and draws every look of it.
+# When `node scripts/logo.ts` has changed it, take Assets.car from this run and put it into src-tauri/icons.
+name: Mac icon
+on:
+  push: { paths: ['src-tauri/icons/source/Icon.icon/**', '.github/workflows/icon.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  icon:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      # The same as Tauri does it with an .icon file.
+      - name: Compile
+        run: |
+          mkdir -p out && cp -R src-tauri/icons/source/Icon.icon "$RUNNER_TEMP/Icon.icon"
+          xcrun actool "$RUNNER_TEMP/Icon.icon" --compile out --output-format human-readable-text --notices --warnings --errors --output-partial-info-plist "$RUNNER_TEMP/part.plist" --app-icon Icon --include-all-app-icons --enable-on-demand-resources NO --development-region en --target-device mac --minimum-deployment-target 26.0 --platform macosx < /dev/null
+          assetutil --info out/Assets.car > out/looks.json
+          grep -E '"(Name|Appearance|AssetType)"' out/looks.json | sort | uniq -c
+          grep -q DarkAqua out/looks.json
+      - name: Draw every look
+        run: |
+          tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+          for look in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+            for size in 256 32; do "$tool" "$RUNNER_TEMP/Icon.icon" --export-image --output-file "out/$look-$size.png" --platform macOS --rendition "$look" --width "$size" --height "$size" --scale 2; done
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v7
+        with: { name: Icon, path: out, if-no-files-found: error, retention-days: 7 }

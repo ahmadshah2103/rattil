@@ -1,6 +1,6 @@
 // Makes the icons of every system from the mark (src/ui/mark.ts), black on white: `node scripts/logo.ts`.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MARK } from '../src/ui/mark.ts';
@@ -24,6 +24,18 @@ write(join(from, 'mark.svg'), svg(mark(.45, 10)));
 write(join(from, 'icons.json'), `{ "default": "icon.svg", "bg_color": "${WHITE}", "android_fg": "mark.svg", "android_fg_scale": 100, "android_monochrome": "mark.svg" }\n`);
 // On a Mac the tile leaves room around itself.
 write(join(from, 'mac.svg'), svg(`<g transform="translate(8 8)">${tile(14.5, .7, 10)}</g>`, '0 0 80 80'));
+
+// From macOS 26 on, the system cuts the tile itself and shows it light, dark, in one colour or like glass. Each look gets its own ink here.
+// Only Apple's tools can compile this: GitHub does it (.github/workflows/icon.yml), and what comes out is src-tauri/icons/Assets.car.
+const looks = (light: string, dark: string) => [{ value: { solid: light } }, { appearance: 'dark', value: { solid: dark } }, { appearance: 'tinted', value: { solid: dark } }];
+const BLACK = 'srgb:0.00000,0.00000,0.00000,1.00000', PAPER = 'srgb:1.00000,1.00000,1.00000,1.00000', NIGHT = 'srgb:0.11000,0.11000,0.10600,1.00000';
+mkdirSync(join(from, 'Icon.icon/Assets'), { recursive: true });
+write(join(from, 'Icon.icon/Assets/mark.svg'), svg(mark(.66, 10)));
+write(join(from, 'Icon.icon/icon.json'), `${JSON.stringify({
+  'fill-specializations': looks(PAPER, NIGHT),
+  groups: [{ layers: [{ 'fill-specializations': looks(BLACK, PAPER), glass: false, 'image-name': 'mark.svg', name: 'mark' }], shadow: { kind: 'none', opacity: 0.5 }, specular: false, translucency: { enabled: false, value: 0.5 } }],
+  'supported-platforms': { squares: ['macOS'] },
+}, null, 2)}\n`);
 
 draw(join(from, 'mac.svg'));
 copyFileSync(join(to, 'icon.icns'), join(root, 'src-tauri/icons/icon.icns'));
