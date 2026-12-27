@@ -20,8 +20,9 @@ export interface Sheet { page: number; top: number; left: number; width: number;
 
 const css = document.createElement('style');
 // Black on white. What the app draws between and beside the lines is not part of this picture.
+// Some systems move the edges of letters onto whole pixels. With geometricPrecision they look the same everywhere.
 css.textContent = `html, body { background: #fff !important; margin: 0; } #root { width: ${Math.round(17 * SIZE)}px; } .leaf { --f: ${SIZE}px; --lh: ${LINE}; --pad: ${0.6 * SIZE}px; --span: ${17 * SIZE}px; --ink: #000; --ink2: #000; color: #000; content-visibility: visible !important; }
-.leaf::before { display: none !important; } * { animation: none !important; transition: none !important; }`;
+.leaf, .leaf * { text-rendering: geometricPrecision !important; } .leaf::before { display: none !important; } * { animation: none !important; transition: none !important; }`;
 document.head.append(css);
 const root = createRoot(document.getElementById('root')!);
 const ready = Promise.all([loadQuran(), prepareLetters(), loadFonts()]);
