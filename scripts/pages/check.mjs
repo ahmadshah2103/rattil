@@ -97,11 +97,14 @@ if (failed) { console.error(failed); process.exit(1); }
 
 // --- the record: how many pieces each page has, and then each of their measures one after another
 const looks = Object.keys(LOOKS), pages = looks.flatMap((look) => seen[look].slice(1)), pieces = pages.flatMap((p) => p.all);
-if (accept) {
+const write = (to) => {
   const b = new Int16Array(pages.length + pieces.length * FIELDS);
   pages.forEach((p, i) => { b[i] = p.all.length; });
   for (let f = 0; f < FIELDS; f++) pieces.forEach((p, i) => { b[pages.length + f * pieces.length + i] = Math.round(p.is[f] * STEP[f]); });
-  writeFileSync(record, gzipSync(Buffer.from(b.buffer), { level: 9 }));
+  writeFileSync(to, gzipSync(Buffer.from(b.buffer), { level: 9 }));
+};
+if (accept) {
+  write(record);
   rmSync(out, { recursive: true, force: true });
   console.log(`Accepted: ${pages.length} pages, ${pieces.length} words and lines.`);
   process.exit(0);
@@ -125,6 +128,7 @@ for (const c of changed) {
   // The picture, and boxes around what is different.
   writeFileSync(join(out, `${name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="1088" viewBox="0 0 544 ${c.png.readUInt32BE(20)}"><image width="544" href="data:image/png;base64,${c.png.toString('base64')}"/>${(words.length ? words : c.bad).map(({ box: [x, y, X, Y] }) => `<rect x="${x}" y="${y}" width="${X - x}" height="${Y - y}" fill="none" stroke="#d00"/>`).join('')}</svg>`);
 }
+write(join(out, 'measured.bin'));
 writeFileSync(join(out, 'list.txt'), `${list.join('\n')}\n`);
 console.error(`${changed.length} pages look different (${time}):\n${list.slice(0, 20).join('\n')}${list.length > 20 ? `\nand ${list.length - 20} more, see pages-changed/list.txt` : ''}\n\nLook at the pictures in pages-changed/. If the pages should look like that: npm run pages accept`);
 process.exit(1);
