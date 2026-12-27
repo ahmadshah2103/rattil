@@ -1,4 +1,4 @@
-// The word-by-word translation puts one phrase under two words now and then, “Allah has promised” under وَعَدَ and under ٱللَّهُ.
+// The word-by-word translation puts one phrase under two words now and then, “the wayfarer” under ٱبْنِ and under ٱلسَّبِيلِ.
 // Whoever learns words would learn the wrong ones from it, so each word gets its share: by what it means, and by hand (phrases.tsv).
 import { readFileSync } from 'node:fs';
 import { ref, wordsOf } from '../../src/lib/quran.ts';

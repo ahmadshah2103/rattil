@@ -28,9 +28,7 @@ test('every word of the Quran has its parts, and every part its letters', { skip
   }
 });
 test('a phrase that stood under several words is shared out among them', { skip: none }, () => {
-  for (const [k, t] of Object.entries(words.said)) { const [v, a] = k.split('.').map(Number), l = t.split('|'); assert.ok(l.length > 1 && a + l.length <= wordsOf(v).length, `${ref(v)} ${t}`); for (const x of l) assert.ok(x.trim(), `${ref(v)} ${t}`); }
-  // Quran.com corrects its words now and then, also from one phrase for two words to a meaning for each.
-  assert.match(gloss(idx(24, 55), 0), /^\(has\) promised$/i); assert.equal(gloss(idx(24, 55), 1), 'Allah');
+  for (const [k, t] of Object.entries(words.said)) { const [v, a] = k.split('.').map(Number), l = t.split('|'); assert.ok(l.length > 1 && a + l.length <= wordsOf(v).length, `${ref(v)} ${t}`); l.forEach((x, i) => { assert.ok(x.trim(), `${ref(v)} ${t}`); assert.equal(gloss(v, a + i), x, ref(v)); }); }
 });
 test('a verb says in English when, who and whom', () => {
   assert.equal(past('go away'), 'went away'); assert.equal(done('choose'), 'chosen'); assert.equal(does('carry'), 'carries'); assert.equal(place('ask forgiveness', 'him'), 'ask him for forgiveness'); assert.equal(place('bring out', 'them'), 'bring them out');
@@ -47,18 +45,19 @@ test('the dictionary shows whole words, with a meaning each', () => {
     else if (kind === 'n' && bare(show).endsWith('ت')) assert.ok(key.split('|')[1].includes('ت') || OPEN.has(bare(show)), `${key} ${show}`); // “she” ends in ة, and only cut off words in an open ت
   }
 });
-test('a word has the sense that its verse is about', { skip: none }, () => {
-  const at = (s: number, a: number, w: number, n = 0) => { const v = idx(s, a), k = entriesOf(v, w - 1)[n]; return label(A.words[k][3], gloss(v, w - 1)); };
-  for (const [s, a, w, say] of [[2, 60, 13, 'spring'], [90, 8, 4, 'eye'], [41, 34, 17, 'close friend'], [13, 26, 6, 'to restrict, straiten'], [4, 15, 2, 'to commit, do'], [2, 9, 5, 'not'], [67, 5, 4, 'nearer, nearest, lower'], [2, 85, 38, 'this world'], [19, 89, 2, 'to bring'], [2, 11, 9, 'only'], [4, 78, 1, 'wherever']] as const) assert.equal(at(s, a, w), say, `${s}:${a}/${w}`);
+test('a word has the sense that its verse is about', () => {
+  // The last text is what a translation could say there.
+  const at = (s: number, a: number, w: number, say: string) => label(A.words[entriesOf(idx(s, a), w - 1)[0]][3], say);
+  for (const [s, a, w, is, say] of [[2, 60, 13, 'spring', 'springs'], [90, 8, 4, 'eye', 'two eyes'], [41, 34, 17, 'close friend', 'a close friend'], [13, 26, 6, 'to restrict, straiten', 'and He restricts'], [4, 15, 2, 'to commit, do', 'commit'], [2, 9, 5, 'not', 'and not'], [67, 5, 4, 'nearer, nearest, lower', 'the nearest'], [2, 85, 38, 'this world', 'of this world'], [19, 89, 2, 'to bring', 'you have brought'], [2, 11, 9, 'only', 'only'], [4, 78, 1, 'wherever', 'wherever']] as const) assert.equal(at(s, a, w, say), is, `${s}:${a}/${w}`);
 });
-test('whose verb it is, and what is done to whom', { skip: none }, () => {
-  const said = (s: number, a: number, w: number) => { const v = idx(s, a), i = w - 1; return partsOf(v, i).map((p) => meant(v, i, p, gloss(v, i))).join(' | '); }, who = (s: number, a: number, w: number) => verbOf(stemOf(idx(s, a), w - 1))!;
+test('whose verb it is, and what is done to whom', () => {
+  const said = (s: number, a: number, w: number, say: string) => { const v = idx(s, a), i = w - 1; return partsOf(v, i).map((p) => meant(v, i, p, say)).join(' | '); }, who = (s: number, a: number, w: number) => verbOf(stemOf(idx(s, a), w - 1))!;
   // تَفْعَلُ is “you” as well as “she”: the open source confuses them, so what we put right stays right.
   for (const [s, a, w] of [[29, 8, 15], [9, 40, 20], [28, 88, 2], [31, 15, 13]]) assert.equal(who(s, a, w).who, '2ms', `${s}:${a}/${w}`);
   for (const [s, a, w] of [[3, 120, 2], [58, 1, 6], [63, 9, 5], [88, 11, 2]]) assert.equal(who(s, a, w).who, '3fs', `${s}:${a}/${w}`);
   for (const [s, a, w] of [[21, 47, 7], [36, 54, 3], [9, 35, 7]]) assert.ok(who(s, a, w).passive, `${s}:${a}/${w}`);
   for (const [s, a, w] of [[23, 82, 3], [7, 27, 14], [29, 18, 2]]) assert.ok(!who(s, a, w).passive, `${s}:${a}/${w}`);
-  assert.equal(said(28, 11, 3), 'tell! | you | him'); assert.equal(said(18, 16, 7), 'so | take refuge! | you all'); assert.equal(who(79, 22, 3).tense, 'now'); assert.equal(who(9, 74, 20).tense, 'past');
+  assert.equal(said(28, 11, 3, 'tell him'), 'tell! | you | him'); assert.equal(said(18, 16, 7, 'so take refuge'), 'so | take refuge! | you all'); assert.equal(who(79, 22, 3).tense, 'now'); assert.equal(who(9, 74, 20).tense, 'past');
 });
 
 test('every step has an address, and each way goes through all of them', () => {

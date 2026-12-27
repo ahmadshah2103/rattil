@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { SAME } from '../src/lib/arabic/same.ts';
 import { isMeant, sayings } from '../src/lib/arabic/told.ts';
-import { A, eachBy, setArabic } from '../src/lib/arabic/word.ts';
+import { A, eachBy, entriesOf, setArabic } from '../src/lib/arabic/word.ts';
 import { setEnglish, setQuran } from '../src/lib/quran.ts';
 import { englishWords, missing } from './private.ts';
 
@@ -52,12 +52,13 @@ to see | see, saw, he sees, seen | sea monster, say, set
 to create | it means to create, um… create, I think it's created | it means, maybe, I think so
 mercy | is it mercy or grace, joy or mercy | it means joy`;
 
-test('what means the same is right, however it is put, and what only looks alike is not', { skip: none }, () => {
-  const wrong: string[] = [];
+test('what means the same is right, however it is put, and what only looks alike is not', () => {
+  // What a translation says counts, too. Here it is one of our own, in which every path is called a way.
+  const path = find('path'), own = (v: number, w: number) => (entriesOf(v, w)[0] === path ? 'the way' : ''), wrong: string[] = [];
   for (const line of TOLD.trim().split('\n')) {
     const [mean, yes, no] = line.split('|').map((x) => x.trim()), k = find(mean);
-    for (const t of yes.split(',')) if (!isMeant(t.trim(), k, undefined, gloss)) wrong.push(`${mean}: “${t.trim()}” was not taken`);
-    for (const t of no.split(',')) if (isMeant(t.trim(), k, undefined, gloss)) wrong.push(`${mean}: “${t.trim()}” was taken`);
+    for (const t of yes.split(',')) if (!isMeant(t.trim(), k, undefined, own)) wrong.push(`${mean}: “${t.trim()}” was not taken`);
+    for (const t of no.split(',')) if (isMeant(t.trim(), k, undefined, own)) wrong.push(`${mean}: “${t.trim()}” was taken`);
   }
   assert.deepEqual(wrong, []);
 });
@@ -73,7 +74,7 @@ test('the meaning that the dictionary shows is right for every word, and so is a
   assert.deepEqual(wrong, []);
 });
 
-test('words of the same meaning stand once in their list', { skip: none }, () => {
+test('words of the same meaning stand once in their list', () => {
   const heads = SAME.trim().split('\n').map((l) => l.split(':')[0]);
   assert.equal(new Set(heads).size, heads.length);
 });

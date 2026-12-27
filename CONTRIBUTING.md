@@ -21,7 +21,7 @@ When Rattil marks something that you said correctly, or misses a mistake, [tell 
 - **The text of the Quran is never changed.** It is Tanzil's, letter by letter. How it is drawn may differ, as in `src/lib/print.ts`.
 - **Everything runs on the reader's device.** No account, no counting of visitors. The journal (`src/lib/journal.ts`) stays on the device too. Only texts and recitations come from elsewhere: the server (`server`) hears which edition of a text a device has, and nothing else.
 - **The privacy policy and the terms of use** are in `src/lib/legal.ts`, for the app and the website. When a change makes a sentence in them untrue, change the sentence and the date, and say so in the notes of the version.
-- **Texts with conditions are not in the repository:** the English words and the books of hadith. A few tests need them and are left out without them. Whoever has the packed files puts them into `private/`, which git leaves alone.
+- **Texts with conditions are not in the repository:** the English words and the books of hadith. A few tests need them and are left out without them. Whoever has the packed files puts them into `private/`, which git leaves alone. Quran.com and sunnah.com can correct them any day, so neither the code nor a test may depend on their wording, their numbers or how many there are.
 - **A change in how it listens needs numbers.** It should catch at least as many mistakes, and object to no more correct recitations. [What was measured, and how](research/listening.md), is written down.
 - **When it is not sure, it stays silent.** A wrong objection does more harm than a missed one.
 - **The app of its own shows the same page.** What it does differently is in `src/lib/native.ts`, and everything else should not know about it.
