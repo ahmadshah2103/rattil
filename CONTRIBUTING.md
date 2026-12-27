@@ -37,6 +37,14 @@ npm run build
 npm test
 ```
 
+If your change touches the mushaf, its fonts or the text of the Quran, also run this. It photographs all 604 pages in Chrome and names every word that looks different from before. GitHub does it too, and publishes no version while a page differs:
+
+```bash
+npm run pages
+```
+
+A page that was meant to change has to be compared with the printed mushaf by somebody who knows the Quran. Then `npm run pages accept` takes it.
+
 What you send is published under the licence of the project, the [GPL 3](LICENSE).
 
 ## Publishing the apps

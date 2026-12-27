@@ -10,8 +10,10 @@ import { loadQuran, type Edition } from '../../src/lib/quran.ts';
 import { DEFAULTS, save } from '../../src/lib/store.ts';
 import { FAMILIES } from '../../src/lib/rules.ts';
 
-/** The size of the letters, in pixels, and the height of a line. */
-export const SIZE = 32, LINE = 1.78;
+/** The size of the letters, in pixels, and the height of a line: that of the print. */
+export const SIZE = 32, LINE = 1.7232;
+/** `plates`: the 1441H print in the letters of the King Fahd Complex. The others are written with a font. */
+export type Look = 'plates' | Edition;
 /** What stands on a page, and where: line, verse and word (−1 is a verse's number, −2 a sign), left, right. */
 export interface Placed { line: number; v: number; w: number; left: number; right: number }
 export interface Sheet { page: number; top: number; left: number; width: number; height: number; line: number; pieces: Placed[] }
@@ -24,13 +26,17 @@ document.head.append(css);
 const root = createRoot(document.getElementById('root')!);
 const ready = Promise.all([loadQuran(), prepareLetters(), loadFonts()]);
 
-async function draw(edition: Edition, from: number, count: number): Promise<Sheet[]> {
+async function draw(look: Look, from: number, count: number): Promise<Sheet[]> {
+  const edition = look === 'plates' ? '1441' : look;
   await ready;
   document.documentElement.dataset.edition = edition;
-  save({ edition, way: DEFAULTS.way, hidden: FAMILIES.map((f) => f.id), sections: false });
-  flushSync(() => root.render(<>{Array.from({ length: count }, (_, k) => <Leaf key={`${edition}${from + k}`} page={from + k} way={DEFAULTS.way} />)}</>));
+  save({ edition, way: DEFAULTS.way, tinted: look !== 'plates', hidden: FAMILIES.map((f) => f.id), sections: false });
+  flushSync(() => root.render(<>{Array.from({ length: count }, (_, k) => <Leaf key={`${look}${from + k}`} page={from + k} way={DEFAULTS.way} />)}</>));
   await arrive();
   await document.fonts.ready;
+  // The names of the surahs and the letters of the print come from files of their own.
+  const missing = () => document.querySelector('.heading:not(:has(.name))') ?? (look === 'plates' && document.querySelector('.leaf:not(:has(.exact))'));
+  for (let i = 0; missing(); i++) { if (i > 3000) throw new Error('the letters did not come'); await new Promise((r) => setTimeout(r, 10)); }
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   return [...document.querySelectorAll('.leaf')].map((leaf, k) => {
     const b = leaf.querySelector('.print')!.getBoundingClientRect(), pieces: Placed[] = [];

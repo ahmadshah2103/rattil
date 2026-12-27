@@ -165,9 +165,23 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: Signatures, path: files/*.sig, if-no-files-found: error, retention-days: 1 }
 
+  pages:
+    name: Pages of the mushaf
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # All 604 pages have to look like those that were accepted last.
+      - run: npm run pages
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with: { name: pages-changed, path: pages-changed, if-no-files-found: ignore }
+
   release:
     name: Release
-    needs: [desktop, key, android, sign, update]
+    needs: [desktop, key, android, sign, update, pages]
     # Without a key there is a release without Android. When something fails, there is none.
     if: startsWith(github.ref, 'refs/tags/') && !failure() && !cancelled()
     runs-on: ubuntu-latest

@@ -23,7 +23,8 @@
     "server": "node --no-warnings server/setup.mjs",
     "tauri": "tauri",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"tests/*.test.ts\""
+    "test": "node --test \"tests/*.test.ts\"",
+    "pages": "node scripts/pages/check.mjs"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

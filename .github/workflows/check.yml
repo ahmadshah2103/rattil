@@ -18,6 +18,20 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+  pages:
+    name: Pages of the mushaf
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # All 604 pages have to look like those that were accepted last.
+      - run: npm run pages
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with: { name: pages-changed, path: pages-changed, if-no-files-found: ignore }
   app:
     name: App of its own
     if: ${{ !github.event.repository.private }}
