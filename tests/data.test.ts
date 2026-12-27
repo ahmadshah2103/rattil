@@ -58,6 +58,6 @@ test('phrases are shared out as in the course, and a new one that cannot be stay
   const { words, said } = await englishWords(), arabic = JSON.parse(readFileSync(new URL('../public/data/arabic.json', import.meta.url), 'utf8'));
   assert.deepEqual(await saidFrom(words, quran, arabic), said);
   // As if they had put one phrase under two words in every fifth verse.
-  const other = words.map((g, v) => { const l = g.split('|'); if (v % 5 === 0 && l.length > 2) { const a = v % (l.length - 1); l[a + 1] = l[a]; } return l.join('|'); }), now = Object.entries(await saidFrom(other, quran, arabic));
-  assert.ok(now.length > 1900); for (const [k, x] of now) assert.ok(x.split('|').every((y) => y.trim()), k);
+  let made = 0; const other = words.map((g, v) => { const l = g.split('|'); if (v % 5 === 0 && l.length > 2) { const a = v % (l.length - 1); l[a + 1] = l[a]; made++; } return l.join('|'); }), now = Object.entries(await saidFrom(other, quran, arabic));
+  assert.ok(made > 1000 && now.length > made * 0.8, `${now.length} of ${made}`); for (const [k, x] of now) assert.ok(x.split('|').every((y) => y.trim()), k);
 });

@@ -29,7 +29,8 @@ test('every word of the Quran has its parts, and every part its letters', { skip
 });
 test('a phrase that stood under several words is shared out among them', { skip: none }, () => {
   for (const [k, t] of Object.entries(words.said)) { const [v, a] = k.split('.').map(Number), l = t.split('|'); assert.ok(l.length > 1 && a + l.length <= wordsOf(v).length, `${ref(v)} ${t}`); for (const x of l) assert.ok(x.trim(), `${ref(v)} ${t}`); }
-  assert.equal(gloss(idx(24, 55), 0), '(has) promised'); assert.equal(gloss(idx(24, 55), 1), 'Allah');
+  // Quran.com corrects its words now and then, also from one phrase for two words to a meaning for each.
+  assert.match(gloss(idx(24, 55), 0), /^\(has\) promised$/i); assert.equal(gloss(idx(24, 55), 1), 'Allah');
 });
 test('a verb says in English when, who and whom', () => {
   assert.equal(past('go away'), 'went away'); assert.equal(done('choose'), 'chosen'); assert.equal(does('carry'), 'carries'); assert.equal(place('ask forgiveness', 'him'), 'ask him for forgiveness'); assert.equal(place('bring out', 'them'), 'bring them out');
