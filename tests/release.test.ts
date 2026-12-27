@@ -63,6 +63,21 @@ test('nothing is published from a state that is not in order', () => {
   assert.equal(w.out(), '');
 });
 
+test('a version that stands elsewhere on GitHub than in this folder does not stop the next one', () => {
+  const w = world(), remote = w.git('remote', 'get-url', 'origin');
+  assert.ok(w.release().ok);
+  const old = w.at('v1.0.0'); w.make('Something new', 'src/a.ts', '1'); w.git('push', '-q', 'origin', 'main');
+  execFileSync('git', ['-C', remote, 'tag', '-f', 'v1.0.0', `${old}~1`], { stdio: 'ignore' });
+  const r = w.release();
+  assert.ok(r.ok, r.said); assert.equal(w.out(), 'v1.0.0 v1.1.0');
+  assert.equal(w.git('rev-parse', 'v1.0.0'), w.at('v1.0.0'));
+});
+
+test('when git fails, it says why', () => {
+  const w = world(); w.git('remote', 'set-url', 'origin', '/nowhere/at/all');
+  assert.match(w.release().said, /git fetch did not work\.\s+\S.*nowhere/s);
+});
+
 test('when GitHub refuses, it can simply be repeated', () => {
   const w = world(), remote = w.git('remote', 'get-url', 'origin');
   writeFileSync(join(remote, 'hooks/pre-receive'), '#!/bin/sh\necho no tags here\nexit 1\n', { mode: 0o755 });

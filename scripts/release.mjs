@@ -37,7 +37,8 @@ function free(version) {
 async function release() {
   if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'main') stop('A version is published from the branch main.', 'git switch main');
   if (git('status', '--porcelain', '--untracked-files=no')) stop('There are changes that are not committed.', 'git status');
-  git('fetch', '--quiet', '--tags', 'origin');
+  // Where a version stands on GitHub counts, also when this folder still has it somewhere else. Not quiet: then git would not say why it failed.
+  git('fetch', '--tags', '--force', 'origin');
   if (!run('git', ['merge', '--ff-only', '--quiet', 'origin/main']).ok) stop('Your main and the one on GitHub have gone different ways.', 'git pull --rebase');
   const now = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, tags = git('tag', '--list', 'v*').split('\n').filter(Boolean), again = word === 'again';
   const sentBefore = tags.map((t) => t.slice(1)).filter((t) => /^\d+\.\d+\.\d+$/.test(t)).sort((a, b) => (later(a, b) ? 1 : -1));
