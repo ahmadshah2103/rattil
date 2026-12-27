@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fit, headOf, PAGES, printed, rowsOf, WIDE, written, spelt } from '../src/lib/print.ts';
-import { firstOf, idx, lastOf, pageOf, Q, ref, setQuran, wordsOf, type Edition } from '../src/lib/quran.ts';
+import { bows, firstOf, idx, lastOf, pageOf, Q, ref, setQuran, wordsOf, type Edition } from '../src/lib/quran.ts';
 import { save } from '../src/lib/store.ts';
 
 setQuran(JSON.parse(readFileSync(new URL('../public/data/quran.json', import.meta.url), 'utf8')));
@@ -79,6 +79,25 @@ test('a word keeps its letters on the page, and has the signs of the print', () 
   assert.equal(spelt('ذَٰلِكَ ٱلْكِتَـٰبُ لَا رَيْبَ ۛ فِيهِ'), 'ذَٰلِكَ ٱلْكِتَـٰبُ لَا رَيْبَۛ فِيهِ'); // the sign stands on its word
   const bare = (t: string) => t.replace(/[^\u0621-\u063A\u0641-\u064A\u0671]/g, '').replace(/\u0649/g, '\u064A');
   for (const r of [...print('1405'), ...print('1441')].flat()) if (r.is === 'words') for (const p of r.pieces) if (p.w >= 0) assert.equal(bare(written(p)), bare(wordsOf(p.v)[p.w].text));
+});
+
+test('small signs stay on their letter, in the order of the print', () => {
+  const word = (s: number, a: number, w: number) => { const p = print('1441').flat().flatMap((r) => (r.is === 'words' ? r.pieces : [])).find((p) => p.v === idx(s, a) && p.w === w)!; return written(p); };
+  assert.ok(word(2, 72, 3).includes('ر\u064E\u0670\u034F\u0654\u0652ت'), 'the hamza stands on the small alif, not under the rāʾ');
+  assert.ok(word(17, 7, 11).includes('سُ\u034F\u08F3\u0653'), 'the ḍamma belongs to the sīn, and the small wāw follows it');
+  assert.equal(word(43, 58, 1), 'ءَأَ\u0670لِهَتُنَا', 'nothing joins an alif to the small one after it');
+  for (const [s, a, w] of [[69, 28, 3], [75, 27, 1], [83, 14, 1]]) assert.ok(word(s, a, w).endsWith('\u0652\u034F\u06DC'), `${s}:${a}: the small sīn stands above the sukūn`);
+});
+
+test('the words of a prostration have a line over them, as each print draws it', () => {
+  const over = (e: Edition) => { save({ edition: e }); return Q.prints[e].bows.map(([v, a, b]) => `${ref(v)} ${wordsOf(v).slice(a, b + 1).map((w) => w.text.replace(/[^\u0621-\u064A\u0671]/g, '')).join(' ')}`); };
+  const now = over('1441'), old = over('1405');
+  assert.equal(now.length, 15);
+  assert.ok(now.every((x) => /سجد|راكعا/.test(x)), now.join('\n'));
+  assert.deepEqual(now.filter((x) => !old.includes(x)), ['27:25 ألا يسجدوا', '84:21 يسجدون']);
+  assert.deepEqual(old.filter((x) => !now.includes(x)), ['27:25 ألا يسجدوا لله', '84:21 لا يسجدون']);
+  save({ edition: '1441' });
+  assert.deepEqual([bows(idx(7, 206), 9), bows(idx(7, 206), 10)], [false, true]);
 });
 
 test('a line fills the page from edge to edge', () => {

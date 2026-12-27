@@ -7,7 +7,7 @@ import { SignOn } from './sign.tsx';
 import { joined } from './letters.ts';
 import { arrive, arrived, BETWEEN, lineOf, spaced } from './pen.ts';
 import { rowsOf, WIDE, type Piece } from '../lib/print.ts';
-import { edition, eighthOn, firstOf, juzOf, nameOfEighth, place, readingOf, ref, wordsOf } from '../lib/quran.ts';
+import { bows, edition, eighthOn, firstOf, juzOf, nameOfEighth, place, readingOf, ref, wordsOf } from '../lib/quran.ts';
 import { shadesOf, useSections, type Shade } from '../lib/sections.ts';
 import type { Family } from '../lib/rules.ts';
 import { useSettings } from '../lib/store.ts';
@@ -46,7 +46,9 @@ function write(page: number, way: Way, off: Family[]): Written {
   const lines = rowsOf(page).map((r, l) => {
     if (r.is !== 'words') return null;
     const { k, gap, middle } = lineOf(page, l, r.pieces.length - 1, r.middle);
-    return { html: { __html: r.pieces.map(one).join(' ') }, middle, style: middle ? { wordSpacing: spaced(gap) } : k === 1 ? undefined : { width: `${100 / k}%`, transform: `scaleX(${k})` } };
+    // The words of a prostration that stand side by side have one line over them.
+    const html = r.pieces.map((p, i) => { const on = (q?: Piece) => !!q && q.w >= 0 && bows(q.v, q.w), text = one(p); return on(p) ? `${on(r.pieces[i - 1]) ? '' : '<span class="bow">'}${text}${on(r.pieces[i + 1]) ? '' : '</span>'}` : text; }).join(' ');
+    return { html: { __html: html }, middle, style: middle ? { wordSpacing: spaced(gap) } : k === 1 ? undefined : { width: `${100 / k}%`, transform: `scaleX(${k})` } };
   });
   const out = { lines, words, over: parts ? null : over };
   cache.set(key, out);

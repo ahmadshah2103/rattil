@@ -8,8 +8,8 @@ import { read, type Reading, type Way } from './tajweed/phonetize.ts';
 export interface Surah { ar: string; name: string; en: string; place: 'Makkah' | 'Madinah'; order: number; ayahs: number }
 /** The prints of the Madinah mushaf that are here, by their year: the latest one, and the first. */
 export type Edition = '1441' | '1405';
-/** `page`: the first verse of every page. `lines`: how much stands on each line. `signs`: where it has other signs for stopping than the text. */
-interface Print { page: number[]; lines: string[]; signs: [verse: number, word: number, signs: string][] }
+/** `page`: the first verse of every page. `lines`: how much stands on each line. `signs`: where it has other signs for stopping than the text. `bows`: over which words of a prostration it draws a line. */
+interface Print { page: number[]; lines: string[]; signs: [verse: number, word: number, signs: string][]; bows: [verse: number, first: number, last: number][] }
 interface Data { surahs: Surah[]; text: string[]; hyph: string[]; prints: Record<Edition, Print>; juz: number[]; rub: number[]; sajdah: number[]; /** Verses that are recited in parts, and the last word of each part but the last. */ cuts: number[][] }
 
 export let Q: Data;
@@ -104,6 +104,8 @@ export function roughly(i: number, part?: number): number {
 /** The pages of the print: the first verse of one, the last, how much stands on its lines, and the page of a verse. */
 export const firstOf = (page: number) => Q.prints[edition()].page[page - 1];
 export const lastOf = (page: number) => (Q.prints[edition()].page[page] ?? VERSES) - 1;
+/** Whether the print draws a line over this word, because it speaks of prostrating. */
+export const bows = (v: number, w: number) => Q.prints[edition()].bows.some(([at, a, b]) => at === v && w >= a && w <= b);
 export const linesOf = (page: number) => Q.prints[edition()].lines[page - 1];
 export const pageOf = (i: number) => { const at = Q.prints[edition()].page; let p = 0; while (p + 1 < at.length && at[p + 1] <= i) p++; return p + 1; };
 export const juzOf = (i: number) => { let p = 0; while (p + 1 < Q.juz.length && Q.juz[p + 1] <= i) p++; return p + 1; };

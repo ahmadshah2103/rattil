@@ -6,7 +6,7 @@ import { wordsOf } from '../lib/quran.ts';
 import { FAMILIES, familyOf, type Family } from '../lib/rules.ts';
 import { useSettings, type Settings } from '../lib/store.ts';
 import type { Text, Twin } from '../lib/told.ts';
-import { spellOf, spelt, type Piece as Printed } from '../lib/print.ts';
+import { signsOn, spellOf, spelt, type Piece as Printed } from '../lib/print.ts';
 import { joined } from './letters.ts';
 import { BOLD, FIELD, MARK } from './mark.ts';
 
@@ -40,7 +40,7 @@ export function useQuran() {
     const as = (w: Word) => (font === 'madinah' ? spellOf(w).join('') : w.text);
     return {
       words: (ws: Word[]) => ws.map(as).join(' '),
-      verse: (v: number) => (font === 'madinah' ? wordsOf(v).map((w) => as(w) + signs(w)).join(' ') : spell(wordsOf(v))),
+      verse: (v: number) => (font === 'madinah' ? wordsOf(v).map((w) => as(w) + signsOn(w)).join(' ') : spell(wordsOf(v))),
       text: (t: string) => (font === 'madinah' ? spelt(t) : t),
     };
   }, [font]);
@@ -74,7 +74,7 @@ export const Ar = memo(function Ar({ word, reading, lit, plain, only, pause = tr
   const { hidden, font } = useSettings();
   const ref = useRef<HTMLSpanElement>(null);
   const off = useMemo(() => (plain ? null : only ? FAMILIES.map((f) => f.id).filter((f) => f !== only) : hidden ?? NONE), [plain, only, hidden]);
-  const spell = font === 'madinah' ? spellOf(word) : null, after = spell && pause ? signs(word) : '';
+  const spell = font === 'madinah' ? spellOf(word) : null, after = spell && pause ? signsOn(word) : '';
   const text = spell ? spell.join('') + after : word.text;
   const ps = useMemo(() => {
     const of = lit ?? reading;

@@ -98,12 +98,25 @@ function printOf(layout: string, corpus: string) {
 // The text has the signs for stopping of the older print. The latest one has others after some words: verse, word, signs. In seven places
 // DigitalKhatt has the sign of a print between the two. There it is the text of the King Fahd Complex that counts (hafsData_v18.json).
 const LATEST: Record<string, string> = { '3:78:22': '\u06D6', '3:80:6': '\u06DA', '3:144:23': '\u06DA', '3:176:10': '\u06DA', '4:141:28': '\u06DA', '6:128:30': '\u06DA', '19:38:4': '' };
-const complex = new Map((JSON.parse(raw('pages/hafsData_v18.json')) as { sora: number; aya_no: number; aya_text: string }[]).map((x) => [`${x.sora}:${x.aya_no}`, signsOf(x.aya_text)]));
+const theirs = JSON.parse(raw('pages/hafsData_v18.json')) as { sora: number; aya_no: number; aya_text: string }[];
+const complex = new Map(theirs.map((x) => [`${x.sora}:${x.aya_no}`, signsOf(x.aya_text)]));
 const latest = printOf('1441.json', 'madina.json'), older = printOf('1405.json', 'oldmadina.json');
 latest.signs = latest.signs.map(([v, w, t]) => [v, w, LATEST[`${keys[v]}:${w}`] ?? t]);
 const whole = keys.map(() => ''); for (const [v, , t] of latest.signs) whole[v] += t;
 keys.forEach((k, i) => { if (whole[i] !== complex.get(k)) throw new Error(`${k} has other signs for stopping in the text of the Complex`); });
-const prints = { 1441: { ...latest, signs: latest.signs.filter(([v, w, t]) => t !== vs[v][w].pause) }, 1405: { ...older, signs: [] } };
+// The line over the words that speak of prostrating: verse, first and last word. The text of the Complex has a sign on each of them. In two
+// places the older print draws it over one word more, as pictures of its pages show.
+const OVER = '\u06E4', bows = theirs.flatMap((x, v): [number, number, number][] => {
+  const at = x.aya_text.replace(/[\u06DE\u06E9]\u00A0?/g, '').split(' ').flatMap((w, k) => (w.includes(OVER) ? [k] : []));
+  if (at.length && at[at.length - 1] - at[0] !== at.length - 1) throw new Error(`the line over ${keys[v]} is broken`);
+  return at.length ? [[v, at[0], at[at.length - 1]]] : [];
+});
+if (bows.length !== 15) throw new Error(`${bows.length} lines over words of prostration`);
+const OLDER: Record<string, [number, number]> = { '27:25': [0, 2], '84:21': [4, 5] };
+const prints = {
+  1441: { ...latest, signs: latest.signs.filter(([v, w, t]) => t !== vs[v][w].pause), bows },
+  1405: { ...older, signs: [], bows: bows.map(([v, a, b]) => [v, ...(OLDER[keys[v]] ?? [a, b])]) },
+};
 if (attr('page').some((x, p) => idx(+x.sura, +x.aya) !== prints[1405].page[p])) throw new Error('the older print has other pages');
 console.log('signs for stopping that the latest print has changed:', prints[1441].signs.length);
 
