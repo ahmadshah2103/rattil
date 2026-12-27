@@ -179,6 +179,7 @@ npm run dev
 | `site` | the website: `npm run site:dev` shows it, `npm run site` makes `dist-site/`, with the app in it. `parts.ts` has what all its pages share, and writes the numbers, parts of this README and the notes of the versions into them |
 | `src/ui/mark.ts` | the mark, a tanween. `node scripts/logo.ts` makes the icons of every system from it. The one for macOS 26 is compiled on GitHub (`icon.yml`) |
 | `src/ui/ornament.ts` | the ornament around the name of each surah. `scripts/ornament.ts` draws it |
+| `src/ui/verse-sign.ts` | the sign at the end of a verse, in the gold of the other ornaments |
 | `src-tauri` | the app of its own. `src/listen.rs` hears with the model, `src/lib.rs` opens the window, `gen/android` is the Android project. On the side of the page, `src/lib/native.ts` has everything that is different there |
 | `server` | the server for texts that may not be in a repository: `src` answers what has changed, with links to the files, and `jobs` fetches the texts. `npm run server` sets one up. On the side of the app, `src/lib/remote.ts` loads the files, checks and keeps them |
 | `scripts` | how the data was made and checked. `build-cuts.ts` cuts long verses where reciters stop. After a change in `src/lib/tajweed`, run `node scripts/build-sounds.ts`, and after a change in what is built in, `node scripts/notices.ts` |
@@ -198,7 +199,8 @@ Rattil is free software: you may use it, change it and pass it on under the term
 | What | From | Licence |
 |---|---|---|
 | Quran text (Uthmani, v1.1) | [Tanzil](https://tanzil.net) | CC BY 3.0, unchanged. The mushaf shows it with the signs for stopping of its print |
-| Which word stands on which line of a page | [QUL](https://qul.tarteel.ai), for the [1441H print](https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print?tab=licence) and the [1405H print](https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v1-layout-1405h-print?tab=licence), through [digitalkhatt-js](https://github.com/DigitalKhatt/digitalkhatt-js) | CC BY 4.0, and MIT. Counted here how many words a line has |
+| Letters, surah names, page heads and page numbers of the 1441H pages | the [digital mushaf](https://qurancomplex.gov.sa/mushaf-printing) of the King Fahd Glorious Quran Printing Complex | free to use, in programs too. Cut into words, curves joined within 0.03 pt, and the lines set at equal distances; no letter is changed (`scripts/plates`). |
+| Which word stands on which line of a page | [QUL](https://qul.tarteel.ai), for the [1441H print](https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print?tab=licence) and the [1405H print](https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v1-layout-1405h-print?tab=licence), through [digitalkhatt-js](https://github.com/DigitalKhatt/digitalkhatt-js) | CC BY 4.0, and MIT. Counted here how many words a line has. Two lines (pages 92 and 254) follow the pages of the King Fahd Complex |
 | Signs for stopping of the 1441H print | the text of that print in [digitalkhatt-js](https://github.com/DigitalKhatt/digitalkhatt-js) | MIT. Compared with the text of the King Fahd Complex; seven signs follow that text |
 | Juz, and their eighths | [Tanzil](https://tanzil.net/docs/quran_metadata) | CC BY 3.0. One begins at 15:49, where the text has its sign |
 | Sections of the surahs | [al-Unwan](https://github.com/ashamsITQAN/unwan) by Ahmad Mahmoud Shams, after the doctoral thesis of Dr. Muna al-Suwailmi | free, as long as an app [takes later versions from there](https://github.com/ashamsITQAN/unwan/blob/main/LICENSE.md). Rattil looks once a day. Most of its titles were proposed by a machine and wait for review, so they are not included |
@@ -231,7 +233,7 @@ Rattil is free software: you may use it, change it and pass it on under the term
 | Runtime | [ONNX Runtime](https://onnxruntime.ai), and [RTen](https://github.com/robertknight/rten) in the app of its own | MIT, and MIT or Apache 2.0 |
 | Window of the app | [Tauri](https://tauri.app) | MIT or Apache 2.0 |
 | Fonts: Readex Pro, Scheherazade New, Amiri Quran | Fontsource | OFL |
-| Font of the Quran text and of the 1441H pages | [DigitalKhatt New Madina](https://github.com/DigitalKhatt/madinafont) | OFL |
+| Font of the Quran text, and of the 1441H pages with tajweed colours | [DigitalKhatt New Madina](https://github.com/DigitalKhatt/madinafont) | OFL |
 | Font of the 1405H pages | [DigitalKhatt Old Madina](https://github.com/DigitalKhatt/oldmadinafont) | OFL |
 | Icons | [Lucide](https://lucide.dev) | ISC |
 

@@ -1,5 +1,7 @@
-// The head of a surah: its name in an ornament, one line of the page high.
+// The head of a surah: its name in an ornament, one line of the page high. The name is that of the 1441H print, in the hand of its
+// calligrapher. Until that is loaded the font writes it.
 import { useId } from 'react';
+import { EM, useAround } from '../lib/plates.ts';
 import { headOf } from '../lib/print.ts';
 import { useSettings } from '../lib/store.ts';
 import { BETWEEN as GAP, inkOf, spaced } from './pen.ts';
@@ -14,11 +16,12 @@ function fit(surah: number) {
   return { fontSize: `${size.toFixed(3)}em`, wordSpacing: spaced(GAP), transform: `translateY(${(down / size - base).toFixed(3)}em)` };
 }
 
-export function Heading({ surah }: { surah: number }) {
+/** `down`: by how much the ornament stands lower than the middle of its line. */
+export function Heading({ surah, down = 0 }: { surah: number; down?: number }) {
   useSettings(); // the two prints have letters of their own
-  const id = useId(), left = `${id}l`, quarter = `${id}q`, half = `${id}h`;
+  const name = useAround()?.name(surah), id = useId(), left = `${id}l`, quarter = `${id}q`, half = `${id}h`;
   return (
-    <div className="heading" lang="ar" dir="rtl">
+    <div className="heading" style={down ? { top: `${down}em` } : undefined} lang="ar" dir="rtl">
       <svg viewBox="0 0 888 100" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <g id={quarter}><path className="orn-stem" d={STEM} /><path d={LEAVES + FLOWERS} /></g>
@@ -34,7 +37,7 @@ export function Heading({ surah }: { surah: number }) {
         <g className="orn-inner"><use href={`#${half}`} /><use href={`#${half}`} transform="matrix(-1 0 0 1 888 0)" /></g>
         <path className="orn-line orn-thin" d={RIM} /><path className="orn-line orn-thin" d={RIM} transform="matrix(-1 0 0 1 888 0)" />
       </svg>
-      <b style={fit(surah)}>{headOf(surah)}</b>
+      {name ? <svg className="name" viewBox={`0 0 ${EM.toFixed(1)} ${EM.toFixed(1)}`} role="img" aria-label={headOf(surah)}><path d={name.d} transform={`translate(${name.x} 0)`} /></svg> : <b style={fit(surah)}>{headOf(surah)}</b>}
     </div>
   );
 }

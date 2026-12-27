@@ -15,7 +15,7 @@ export function Look({ open, onClose, stage, print, beside, children }: { open: 
     <Sheet open={open} onClose={onClose} beside={beside} label="Display">
       {children}
       {stage && <div className="set"><h3>Counts under the letters</h3><Switch on={s.counts} onChange={(counts) => save({ counts })} label="Show the counts under the letters" /></div>}
-      {stage ? <Scripts /> : <Colours />}
+      {stage ? <Scripts /> : <Colours print={print} />}
       {!print && <div className="stack tight">
         <div className="row between"><h3>Translation</h3><Switch on={s.showTranslation} onChange={(showTranslation) => save({ showTranslation })} label="Show the translation" /></div>
         <select className="field" value={s.translation} aria-label="Translation" onChange={(e) => save({ translation: e.target.value as TranslationId, showTranslation: true })}>{TRANSLATIONS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
@@ -97,17 +97,18 @@ export function Help() {
   const s = useSettings();
   return <div className="set"><h3>Meaning of words</h3><Seg label="Meaning under the words" value={s.help} onChange={(help) => save({ help })} options={[{ id: 'off', name: 'Off' }, { id: 'new', name: 'New words' }, { id: 'all', name: 'All' }]} /></div>;
 }
-export function Colours() {
+/** `print`: of the mushaf. It has none, until they are asked for. */
+export function Colours({ print }: { print?: boolean }) {
   const s = useSettings();
   return (
     <div className="stack tight">
-      <h3>Colours</h3>
-      <div className="families" role="group" aria-label="Rule colours">
+      {print ? <div className="row between"><h3>Tajweed colours</h3><Switch on={s.tinted} onChange={(tinted) => save({ tinted })} label="Show the colours of the rules" /></div> : <h3>Colours</h3>}
+      {(!print || s.tinted) && <div className="families" role="group" aria-label="Rule colours">
         {FAMILIES.map((f) => {
           const on = !s.hidden.includes(f.id);
           return <button key={f.id} className="family" aria-pressed={on} onClick={() => save({ hidden: on ? [...s.hidden, f.id] : s.hidden.filter((x) => x !== f.id) })} style={{ '--c': `var(--r-${f.id})` } as CSSProperties}><i />{f.name}<Quoted t={f.ar} /></button>;
         })}
-      </div>
+      </div>}
     </div>
   );
 }

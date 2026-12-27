@@ -17,7 +17,7 @@ export interface Fit {
   sign: number; out: number;
 }
 
-const LINES = 15, LINE = 1.78, AIRY = 1.92;
+const LINES = 15, LINE = 1.7232, AIRY = 1.92; // in the print the lines are 26.72 points apart, and the letters of this size 15.51
 /** Letters smaller than this are hard to read: then the page takes the whole width instead, and moves. */
 const SMALL = 18.5;
 /** Beside the page there is always room for a sign. It is about as high as a line: this wide in the size of the letters, but on a small phone at least so wide, and so far off the page. */

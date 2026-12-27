@@ -78,8 +78,14 @@ keys.forEach((k, i) => {
 // words as each print writes them are from DigitalKhatt (apps/site-angular/src/app/services in github.com/DigitalKhatt/digitalkhatt-js).
 type Row = [first: number, last: number] | [kind: string, surah: number];
 const NUMBER = /^\u06E9?\u06DD/, SIGNS = /[\u06D6-\u06DB]/g, signsOf = (t: string) => (t.match(SIGNS) ?? []).join('');
-function printOf(layout: string, corpus: string) {
+function printOf(layout: string, corpus: string, moved: [page: number, line: number, by: 1 | -1][] = []) {
   const theirs = (JSON.parse(raw(`pages/${corpus}`)) as { words: string[] }).words, pages = (JSON.parse(raw(`pages/${layout}`)) as { pages: Row[][] }).pages;
+  // A word that the print has at the end of this line (1), or not (−1), but at the start of the next.
+  for (const [p, l, by] of moved) {
+    const up = pages[p - 1][l] as [number, number], down = pages[p - 1][l + 1] as [number, number], word = theirs[(by > 0 ? down[0] : up[1]) - 1];
+    if (word !== 'مَا') throw new Error(`${word} is not the word to be moved on page ${p}`);
+    up[1] += by; down[0] += by;
+  }
   // What each of their pieces is here: its verse, how many words, and the last of them. A number that closes a verse is −1. In one
   // place, 37:130, two words of ours are one piece there.
   let v = 0, w = 0;
@@ -100,7 +106,8 @@ function printOf(layout: string, corpus: string) {
 const LATEST: Record<string, string> = { '3:78:22': '\u06D6', '3:80:6': '\u06DA', '3:144:23': '\u06DA', '3:176:10': '\u06DA', '4:141:28': '\u06DA', '6:128:30': '\u06DA', '19:38:4': '' };
 const theirs = JSON.parse(raw('pages/hafsData_v18.json')) as { sora: number; aya_no: number; aya_text: string }[];
 const complex = new Map(theirs.map((x) => [`${x.sora}:${x.aya_no}`, signsOf(x.aya_text)]));
-const latest = printOf('1441.json', 'madina.json'), older = printOf('1405.json', 'oldmadina.json');
+// In two places the pages of the Complex itself break a line one word later (4:91), or one earlier (13:37), than the list of QUL.
+const latest = printOf('1441.json', 'madina.json', [[92, 11, 1], [254, 5, -1]]), older = printOf('1405.json', 'oldmadina.json');
 latest.signs = latest.signs.map(([v, w, t]) => [v, w, LATEST[`${keys[v]}:${w}`] ?? t]);
 const whole = keys.map(() => ''); for (const [v, , t] of latest.signs) whole[v] += t;
 keys.forEach((k, i) => { if (whole[i] !== complex.get(k)) throw new Error(`${k} has other signs for stopping in the text of the Complex`); });

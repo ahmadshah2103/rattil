@@ -37,6 +37,8 @@ export interface Settings {
   sections: boolean;
   /** Rule colours that are switched off. */
   hidden: Family[];
+  /** The mushaf shows the colours of the rules. Without them it looks as it was printed. */
+  tinted: boolean;
   auto: boolean;
   mic: string;
   /** By heart: a wrong word shakes the phone, and it sounds. */
@@ -88,7 +90,7 @@ export interface Settings {
 }
 export const DEFAULTS: Settings = {
   lead: 'latin', showLatin: true, counts: true, reciter: 'Husary_64kbps', rate: 1, translation: 'sahih', showTranslation: true, theme: 'auto', font: 'madinah', size: 1, edition: '1441',
-  way: DEFAULT_WAY, flow: 'page', help: 'off', sections: true, hidden: [], auto: true, mic: '', shake: true, chime: true, firsts: false, closely: true, tajweed: false, city: null, table: '', asr: '', tune: {},
+  way: DEFAULT_WAY, flow: 'page', help: 'off', sections: true, hidden: [], tinted: false, auto: true, mic: '', shake: true, chime: true, firsts: false, closely: true, tajweed: false, city: null, table: '', asr: '', tune: {},
   at: 0, part: 0, readAt: 0, places: [], welcomed: false, lessons: {}, tafsir: 'mukhtasar-en', books: {}, book: '', inEnglish: true, school: 'tajweed', route: 'both', steps: {}, answer: 'own', updates: true, journal: true, train: false, record: true, hours: 5, voice: '', since: 3,
 };
 /** The script that leads. Without the transliteration, that is the Arabic. */
@@ -97,7 +99,7 @@ const VERSES = 6236, PAGES = 604;
 const CHECKS: Parameters<typeof checked<Settings>>[2] = {
   lead: oneOf('latin', 'arabic'), showLatin: yesNo, counts: yesNo, reciter: text, rate: between(0.25, 4), translation: oneOf<TranslationId>('sahih', 'pickthall', 'itani'), showTranslation: yesNo, theme: oneOf('auto', 'light', 'dark'),
   font: oneOf('madinah', 'clear', 'classic'), size: between(0.5, 3), edition: oneOf('1441', '1405'), way: shaped<Way>({ munfasil: oneOf(2, 4, 5), muttasil: oneOf(4, 5), arid: oneOf(2, 4, 6) }),
-  flow: oneOf('page', 'verse'), help: oneOf('off', 'new', 'all'), sections: yesNo, hidden: listOf(oneOf(...FAMILIES.map((f) => f.id))), auto: yesNo, mic: text, shake: yesNo, chime: yesNo, firsts: yesNo, closely: yesNo, tajweed: yesNo,
+  flow: oneOf('page', 'verse'), help: oneOf('off', 'new', 'all'), sections: yesNo, hidden: listOf(oneOf(...FAMILIES.map((f) => f.id))), tinted: yesNo, auto: yesNo, mic: text, shake: yesNo, chime: yesNo, firsts: yesNo, closely: yesNo, tajweed: yesNo,
   city: orNull(shaped<City>({ name: text, lat: between(-90, 90), lon: between(-180, 180), tz: text, cc: text }, ['tz', 'cc'])), table: text, asr: oneOf('', 'standard', 'hanafi'), tune: eachOf(whole(-180, 180)),
   at: whole(0, VERSES - 1), part: whole(0, 99), readAt: whole(0, VERSES - 1), places: listOf(whole(1, PAGES)), welcomed: yesNo, lessons: eachOf(between(0, Infinity)), tafsir: text, books: eachOf(text), book: text, inEnglish: yesNo,
   school: oneOf('tajweed', 'arabic'), route: oneOf('both', 'meaning', 'system'), steps: eachOf(between(0, Infinity)), answer: oneOf('own', 'choices'), updates: yesNo, journal: yesNo, train: yesNo, record: yesNo, hours: whole(1, 100), voice: text, since: whole(0, 1e6),

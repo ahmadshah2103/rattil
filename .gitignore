@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-site/
+pages-changed/
 site/releases.json
 .vite/
 *.log
@@ -14,3 +15,4 @@ server/.dev.vars
 
 # Texts that may not be passed on: some tests read them when they are here (CONTRIBUTING.md).
 private/
+__pycache__/

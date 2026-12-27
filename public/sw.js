@@ -6,8 +6,8 @@ const APP = 'rattil-app-__BUILD__', AUDIO = 'rattil-audio', BOOKS = 'rattil-book
 const BEFORE = 'rattil-before', BUILT = /\/assets\//;
 /** Books that belong to the app itself. */
 const OURS = /\/books\/(topics|mukhtasar|mukhtasar-en|muyassar|siraj|jalalayn|ibn-kathir|malik)\//;
-// Listening and the sounds of single letters. Whoever only reads does not need them.
-const HEAVY = /^(model|ort|voice|words|data\/timing)\//;
+// Listening, the sounds of single letters, and the letters of all pages. A page that was opened stays here anyway.
+const HEAVY = /^(model|ort|voice|words|data\/timing)\/|^data\/plates\/\d/;
 const address = (f) => new URL(f, self.registration.scope).href;
 /** Under this address every version leaves its list for the next one. */
 const LIST = 'files-of-this-version';
