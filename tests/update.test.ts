@@ -15,13 +15,16 @@ import { latest, notesOf } from '../scripts/latest.mjs';
 const HERE = fileURLToPath(new URL('../scripts/update.mjs', import.meta.url)), all: string[] = [];
 after(() => { for (const d of all) rmSync(d, { recursive: true, force: true }); });
 
+// An app is a file, or on a Mac a folder with the program in it. `UNIT` is what is replaced, `PROGRAM` is what runs, and both are made in `OUT`.
+const MAC = process.platform === 'darwin', UNIT = MAC ? 'Rattil.app' : 'rattil', PROGRAM = MAC ? 'Rattil.app/Contents/MacOS/rattil' : 'rattil';
+const OUT = `src-tauri/target/release/${MAC ? 'bundle/macos/' : ''}`;
 // The build of the stand-in: the app is a script that knows its version, and whether it works.
 const BUILD = `import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 const root = new URL('..', import.meta.url).pathname, app = readFileSync(root + 'src/app.txt', 'utf8').trim();
 appendFileSync(root + 'src-tauri/target/builds.txt', process.argv.slice(2).join(' ') + '\\n');
 if (app === 'endless') { writeFileSync(root + 'src-tauri/target/pid.txt', String(process.pid)); setInterval(() => {}, 1000); }
 else if (app === 'broken') { console.error('error: this does not compile'); process.exit(3); }
-else { mkdirSync(root + 'src-tauri/target/release', { recursive: true }); writeFileSync(root + 'src-tauri/target/release/rattil', '#!/bin/sh\\necho ' + app + '\\n' + (app === 'dead' ? 'exit 1' : ''), { mode: 0o755 }); }
+else { const at = root + '${OUT}${PROGRAM}'; mkdirSync(at.slice(0, at.lastIndexOf('/')), { recursive: true }); writeFileSync(at, '#!/bin/sh\\necho ' + app + '\\n' + (app === 'dead' ? 'exit 1' : ''), { mode: 0o755 }); }
 `;
 interface Said { news?: { notes: string[]; more: number; day: string } | null; done?: boolean; error?: string; more?: string }
 /** A project with a remote, somebody who works on it, and a user who has built it. */
@@ -38,8 +41,8 @@ function world() {
   mkdirSync(join(dir, 'user/node_modules')); mkdirSync(join(dir, 'user/src-tauri/target'), { recursive: true });
   // What npm is asked to do is only written down.
   put('bin', { npm: `#!/bin/sh\necho "$@" >> "${dir}/npm.txt"\n` }); chmodSync(join(dir, 'bin/npm'), 0o755);
-  put('apps', { rattil: '#!/bin/sh\necho old\n' }); chmodSync(join(dir, 'apps/rattil'), 0o755);
-  const program = join(dir, 'apps/rattil');
+  const program = join(dir, 'apps', PROGRAM);
+  put('apps', { [PROGRAM]: '#!/bin/sh\necho old\n' }); chmodSync(program, 0o755);
   const start = (...a: string[]) => spawn(process.execPath, [join(dir, 'user/scripts/update.mjs'), ...a], { env, stdio: ['pipe', 'pipe', 'inherit'] });
   const run = (...a: string[]) => new Promise<Said>((ok) => { const p = start(...a); let out = ''; p.stdout.on('data', (d) => { out += d; }); p.on('close', () => ok(JSON.parse(out.trim().split('\n').at(-1)!))); });
   return { dir, git, put, make, first, run, start, program, version: () => execFileSync(program).toString().trim(), npm: () => (existsSync(join(dir, 'npm.txt')) ? readFileSync(join(dir, 'npm.txt'), 'utf8').trim() : '') };
@@ -75,7 +78,7 @@ test('gets, builds, tries and places the new app', async () => {
   // The parts from others are not known to be there the first time, and are left alone while their list stays the same.
   assert.equal(w.npm(), 'ci --no-audit --no-fund');
   assert.ok(!existsSync(join(w.dir, 'user/src-tauri/target/update.lock')));
-  assert.equal(readFileSync(join(w.dir, 'user/src-tauri/target/builds.txt'), 'utf8').split(' ')[0], 'build');
+  assert.equal(readFileSync(join(w.dir, 'user/src-tauri/target/builds.txt'), 'utf8').split(/\s/)[0], 'build');
 });
 
 test('an app that does not build or does not start never replaces the one that works', async () => {
@@ -89,13 +92,13 @@ test('an app that does not build or does not start never replaces the one that w
 });
 
 test('an app that is used right where it was built comes back when the new one does not work', async () => {
-  const w = world(), here = 'src-tauri/target/release/rattil', at = join(w.dir, 'user', here), version = () => execFileSync(at).toString().trim();
+  const w = world(), here = OUT + PROGRAM, at = join(w.dir, 'user', here), version = () => execFileSync(at).toString().trim();
   w.put('user', { [here]: '#!/bin/sh\necho one\n' }); chmodSync(at, 0o755);
   w.make('Dead', { 'src/app.txt': 'dead' });
   assert.equal((await w.run('run', w.first, at)).error, 'The new version does not work on this computer'); assert.equal(version(), 'one');
   w.make('Good', { 'src/app.txt': 'two' });
   assert.deepEqual(await w.run('run', w.first, at), { done: true }); assert.equal(version(), 'two');
-  assert.deepEqual(readdirSync(dirname(at)), ['rattil']);
+  assert.deepEqual(readdirSync(join(w.dir, 'user', OUT)), [UNIT]);
 });
 
 test('own changes to the source are never lost', async () => {
@@ -121,11 +124,11 @@ test('when the app is closed in the middle, the build ends as well', async () =>
   let state = ''; try { state = execFileSync('ps', ['-o', 'stat=', '-p', readFileSync(pid, 'utf8')]).toString().trim(); } catch { /* it is gone */ }
   assert.ok(state === '' || state.startsWith('Z'), state); assert.equal(w.version(), 'old');
   // The same when the build has already taken the old one away.
-  const here = join(w.dir, 'user/src-tauri/target/release/rattil'); w.put('user', { 'src-tauri/target/release/rattil': 'as it was' }); rmSync(pid);
+  const here = join(w.dir, 'user', OUT, PROGRAM); w.put('user', { [OUT + PROGRAM]: 'as it was' }); rmSync(pid);
   const q = w.start('run', w.first, here), over = new Promise((ok) => q.on('close', ok));
   q.stdout.resume();
   for (let i = 0; i < 200 && !existsSync(pid); i++) await new Promise((ok) => setTimeout(ok, 50));
-  rmSync(here); q.stdin.end(); await over;
+  rmSync(join(w.dir, 'user', OUT, UNIT), { recursive: true }); q.stdin.end(); await over;
   assert.equal(readFileSync(here, 'utf8'), 'as it was');
 });
 
