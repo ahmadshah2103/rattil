@@ -1,7 +1,7 @@
 {
   "name": "rattil",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "GPL-3.0-only",
   "author": "Ahmad Shah",
   "description": "A free tajweed coach that runs entirely in your browser, on your own machine.",
