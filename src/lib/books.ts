@@ -117,13 +117,18 @@ export function searching(on: boolean) { clearTimeout(gone); if (!on) gone = set
 export const latin = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ʿʾ‘’'`´“”"]/g, '').toLowerCase();
 export const isArabic = (t: string) => /[\u0621-\u064a]/.test(t);
 const NAMES: [string, RegExp][] = [['bukhari', /^(sahih )?(al )?bukhari$/], ['muslim', /^(sahih )?muslim$/], ['abudawud', /^(sunan )?abu? ?da(wu|wo|oo|u|)d$/], ['tirmidhi', /^(jami |sunan )?(at )?tirmi(dh|z|d)i$/], ['nasai', /^(sunan )?(an )?nasa?i$/], ['ibnmajah', /^(sunan )?ibn majah?$/], ['malik', /^(muwatta )?(imam )?malik$|^(al )?muwatta$/], ['riyad', /^riya(d|dh)( .*)?$|^riyadh?us ?salihin$/], ['adab', /^(al )?adab( al mufrad)?$/], ['shamail', /^(ash )?shamail$/], ['qudsi', /^(hadith )?qudsi$/]];
-/** “Bukhari 52” or “muslim 8a”: the book and the number. */
+/** “Bukhari 52”, “muslim 8a” or “muslim 715ad”: the book and the number. */
 export function cited(q: string): { book: string; n: string } | null {
-  const m = /^(.+?)\s*[:#]?\s*(\d+[a-z]?)$/.exec(latin(q).replace(/-/g, ' ').trim()), name = m?.[1].replace(/\s+(no|number|hadith)\.?$/, '').trim();
+  const m = /^(.+?)\s*[:#]?\s*(\d+[a-z]{0,2})$/.exec(latin(q).replace(/-/g, ' ').trim()), name = m?.[1].replace(/\s+(no|number|hadith)\.?$/, '').trim();
   const b = name && NAMES.find(([, r]) => r.test(name));
   return b ? { book: b[0], n: m![2] } : null;
 }
-/** The chapter that holds this number. */
-export const chapterOf = (b: Pick<Full, 'chapters'>, n: string) => { const k = parseInt(n); return b.chapters.find((c) => c.from && parseInt(c.from) <= k && k <= parseInt(c.to)); };
+/** The chapter that has this number. In Muslim a text can stand far from its neighbours: 274l comes after 421. So the chapters whose first and
+ *  last number lie around it are only the first to be looked through. */
+export async function chapterWith<C extends Pick<Chapter, 'id' | 'from' | 'to'>>(chapters: C[], n: string, load: (id: number) => Promise<Text[]>): Promise<C | null> {
+  const k = parseInt(n), near = (c: C) => parseInt(c.from) <= k && k <= parseInt(c.to);
+  for (const c of [...chapters.filter(near), ...chapters.filter((c) => !near(c))]) if ((await load(c.id)).some((t) => holds(t, n))) return c;
+  return null;
+}
 /** Whether a text has this number: “272–273” holds both. */
 export const holds = (t: Text, n: string) => t.n === n || t.n.split(', ').some((x) => { const [a, b] = x.split('–'); return x === n || (b ? parseInt(a) <= parseInt(n) && parseInt(n) <= parseInt(b) : /^\d+$/.test(n) && parseInt(x) === parseInt(n)); });

@@ -5,7 +5,7 @@ import { Back, Bar } from '../ui/bar.tsx';
 import { Sheet } from '../ui/sheet.tsx';
 import { toTop } from '../ui/screen.tsx';
 import { Bringing, Coming, Cover, Covers, mb, Prose } from '../ui/book.tsx';
-import { arabicOf, bare, bookOf, chapterIn, chapterOf, cited, foldedOf, holds, isArabic, latin, pack, searching, useBook, useChapter, usePack, useShelf, type Book, type Entry, type Full, type Shelf, type Text, type Topics } from '../lib/books.ts';
+import { arabicOf, bare, bookOf, chapterIn, chapterWith, cited, foldedOf, holds, isArabic, latin, pack, searching, useBook, useChapter, usePack, useShelf, type Book, type Entry, type Full, type Shelf, type Text, type Topics } from '../lib/books.ts';
 import { get, HADITH, useHere } from '../lib/remote.ts';
 import { getSettings, save, useSettings } from '../lib/store.ts';
 import { useLed } from '../lib/nav.ts';
@@ -70,7 +70,7 @@ function Results({ q, shelf, only }: { q: string; shelf: Shelf | null; only?: Fu
     const by = cited(only ? `${only.id} ${q}` : q), of = by && shelf.hadith.find((x) => x.id === by.book), there = (href: string, name: string) => add([{ key: 'at', href, name, under: 'On sunnah.com' }]);
     const inArabic = isArabic(q), ws = (inArabic ? bare(q) : latin(q)).split(/\s+/).filter((w) => w.length > 1);
     const run = async () => {
-      if (of && by) { const b = await bookOf(of, true), c = b && chapterOf(b, by.n); if (c) add([{ key: 'at', href: toBook(b.id, c.id, by.n), name: `${b.name} ${by.n}`, under: c.en }]); else if (b && rowsOf(b).some((x) => 'a' in x && x.a <= parseInt(by.n) && parseInt(by.n) <= x.b)) there(`https://sunnah.com/adab:${by.n}`, `${b.name} ${by.n}`); return; }
+      if (of && by) { const b = await bookOf(of, true), c = b && await chapterWith(b.chapters, by.n, (id) => chapterIn(b, id)); if (c) add([{ key: 'at', href: toBook(b.id, c.id, by.n), name: `${b.name} ${by.n}`, under: c.en }]); else if (b && rowsOf(b).some((x) => 'a' in x && x.a <= parseInt(by.n) && parseInt(by.n) <= x.b)) there(`https://sunnah.com/adab:${by.n}`, `${b.name} ${by.n}`); return; }
       if (!ws.length) return;
       const books = only ? [only] : (await Promise.all(shelf.hadith.map((b) => bookOf(b)))).filter((b) => !!b);
       /** Looks through the texts of the books, four chapters at a time. */
