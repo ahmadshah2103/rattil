@@ -119,6 +119,22 @@ test('a phone gets the file for its processor', () => {
   assert.match(whyNot(5, 'INSTALL_FAILED').more, /Save a copy of your data/);
 });
 
+test('a phone that refuses an update gets the other way to install it, and only when that can help', async () => {
+  const bus = new EventTarget(), all = globalThis as unknown as Record<string, unknown>, asked: string[] = [], before = ['Updates', 'addEventListener', 'removeEventListener'].map((k) => [k, all[k]] as const);
+  let says: Record<string, object>;
+  const say = (k: string) => () => { asked.push(k); setTimeout(() => bus.dispatchEvent(new CustomEvent('release', { detail: says[k] }))); };
+  Object.assign(all, { Updates: { kinds: () => '', look: say('look'), load: say('load'), install: say('install'), open: say('open') }, addEventListener: bus.addEventListener.bind(bus), removeEventListener: bus.removeEventListener.bind(bus) });
+  try {
+    const { apk } = (await import(`../src/lib/apk.ts?${'phone'}`)) as typeof import('../src/lib/apk.ts'), refused = { is: 'failed', code: 1, more: 'INSTALL_FAILED_INTERNAL_ERROR: Permission Denied' };
+    const go = async (x: typeof says) => { says = x; asked.length = 0; return [await apk!.install().catch((e: { what: string; more: string }) => `${e.what}: ${e.more}`), asked.join(' ')]; };
+    assert.deepEqual(await go({ install: refused, open: { is: 'opened' } }), ['opened', 'install open']);
+    assert.deepEqual(await go({ install: { is: 'stopped' } }), ['stopped', 'install'], 'they said no');
+    const [why, tried] = await go({ install: refused, open: { is: 'failed', code: 0, more: 'No Activity found' } });
+    assert.match(why, /^The phone did not take it: .*Permission Denied\nNo Activity found$/s); assert.equal(tried, 'install open');
+    for (const code of [5, 6, 7]) assert.equal((await go({ install: { is: 'failed', code, more: '' } }))[1], 'install');
+  } finally { for (const [k, v] of before) if (v === undefined) delete all[k]; else all[k] = v; }
+});
+
 test('Windows can hold every file: it knows no "con" or "aux", no "?" in a name, and no two that differ only in their capitals', (t) => {
   const r = spawnSync('git', ['ls-files', '-z'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 1 << 26 });
   if (r.status !== 0) return t.skip('not from git');

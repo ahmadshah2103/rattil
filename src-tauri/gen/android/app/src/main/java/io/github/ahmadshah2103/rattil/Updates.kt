@@ -10,7 +10,9 @@ import android.os.Build
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,18 +20,20 @@ import kotlin.concurrent.thread
 import org.json.JSONObject
 
 /**
- * Brings the next version of the app from its releases on GitHub (`src/lib/apk.ts` asks for it). It is handed to Android piece by piece, and
- * Android only puts it in the place of this one when it is signed with the same key. So nothing else has to vouch for what was loaded.
+ * Brings the next version of the app from its releases on GitHub (`src/lib/apk.ts` asks for it). It is handed to Android, which
+ * only puts it in the place of this one when it is signed with the same key. So nothing else has to vouch for what was loaded.
  */
 class Updates(private val activity: MainActivity, private val page: WebView) : BroadcastReceiver() {
   private val installer = activity.packageManager.packageInstaller
-  /** What Android has been handed so far. */
-  @Volatile private var session = 0
+  /** The next version, once it is here. */
+  private val loaded = File(activity.cacheDir, "update/rattil.apk")
 
   init {
     ContextCompat.registerReceiver(activity, this, IntentFilter(ANSWER), ContextCompat.RECEIVER_NOT_EXPORTED)
     // Until version 1.0.1 a key to the project could be kept here. Nobody needs it any more, so it does not stay on the phone.
     activity.deleteSharedPreferences("updates")
+    // After an update, what it was made of is not needed any more.
+    loaded.delete()
   }
   fun close() = activity.unregisterReceiver(this)
 
@@ -48,7 +52,7 @@ class Updates(private val activity: MainActivity, private val page: WebView) : B
   fun look() {
     thread(name = "look") {
       runCatching {
-        val from = open("/latest", "application/vnd.github+json")
+        val from = fetch("/latest", "application/vnd.github+json")
         val code = from.responseCode
         tell("latest", "code" to code, "text" to if (code == 200) from.inputStream.bufferedReader().use { it.readText() } else "")
       }.onFailure { tell("latest", "code" to 0, "text" to "") }
@@ -60,58 +64,79 @@ class Updates(private val activity: MainActivity, private val page: WebView) : B
   fun load(file: String) {
     thread(name = "load") {
       runCatching {
-        drop()
-        val from = open("/assets/${file.toLong()}", "application/octet-stream")
+        loaded.delete()
+        val from = fetch("/assets/${file.toLong()}", "application/octet-stream")
         if (from.responseCode != 200) throw IOException("GitHub said ${from.responseCode}")
         val all = from.contentLengthLong
+        loaded.parentFile?.mkdirs()
+        loaded.outputStream().use { out ->
+          val piece = ByteArray(1 shl 16)
+          var have = 0L
+          var said = 0L
+          from.inputStream.use {
+            while (true) {
+              val n = it.read(piece)
+              if (n < 0) break
+              out.write(piece, 0, n)
+              have += n
+              if (all > 0 && have * 100 / all > said) {
+                said = have * 100 / all
+                tell("share", "share" to said / 100.0)
+              }
+            }
+          }
+          if (all > 0 && have != all) throw IOException("$have of $all bytes")
+        }
+        tell("loaded")
+      }.onFailure {
+        loaded.delete()
+        failed(it)
+      }
+    }
+  }
+
+  /** Puts it in the place of this one, without leaving the app. Android closes the app for that. */
+  @JavascriptInterface
+  fun install() {
+    thread(name = "install") {
+      var session = 0
+      runCatching {
         val about = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
           setAppPackageName(activity.packageName)
-          if (all > 0) setSize(all)
+          setSize(loaded.length())
           // From the second time on, Android 12 and newer need not ask again.
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         session = installer.createSession(about)
         installer.openSession(session).use { into ->
-          into.openWrite("rattil.apk", 0, all).use { out ->
-            val piece = ByteArray(1 shl 16)
-            var have = 0L
-            var said = 0L
-            from.inputStream.use {
-              while (true) {
-                val n = it.read(piece)
-                if (n < 0) break
-                out.write(piece, 0, n)
-                have += n
-                if (all > 0 && have * 100 / all > said) {
-                  said = have * 100 / all
-                  tell("share", "share" to said / 100.0)
-                }
-              }
-            }
-            if (all > 0 && have != all) throw IOException("$have of $all bytes")
+          into.openWrite("rattil.apk", 0, loaded.length()).use { out ->
+            loaded.inputStream().use { it.copyTo(out) }
             into.fsync(out)
           }
+          // Android writes its answer into this.
+          val open = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+          val answer = PendingIntent.getBroadcast(activity, 0, Intent(ANSWER).setPackage(activity.packageName), PendingIntent.FLAG_UPDATE_CURRENT or open)
+          into.commit(answer.intentSender)
         }
-        tell("loaded")
       }.onFailure {
-        drop()
-        tell("failed", "code" to 0, "more" to (it.message ?: it.javaClass.simpleName))
+        if (session != 0) runCatching { installer.abandonSession(session) }
+        failed(it)
       }
     }
   }
 
-  /** Puts it in the place of this one. Android closes the app for that. */
+  /**
+   * The other way: Android's own screen for a file that was loaded, as if it had been opened in the browser. Some makers, like Xiaomi, refuse
+   * the first way ("INSTALL_FAILED_INTERNAL_ERROR: Permission Denied"). It does not say how it went: either this app is replaced, or it is not.
+   */
   @JavascriptInterface
-  fun install() = activity.runOnUiThread {
+  fun open() = activity.runOnUiThread {
     runCatching {
-      // Android writes its answer into this.
-      val open = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-      val answer = PendingIntent.getBroadcast(activity, 0, Intent(ANSWER).setPackage(activity.packageName), PendingIntent.FLAG_UPDATE_CURRENT or open)
-      installer.openSession(session).use { it.commit(answer.intentSender) }
-    }.onFailure {
-      drop()
-      tell("failed", "code" to 0, "more" to (it.message ?: it.javaClass.simpleName))
-    }
+      if (!loaded.exists()) throw IOException("The file is gone")
+      val at = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", loaded)
+      activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(at, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+      tell("opened")
+    }.onFailure { failed(it) }
   }
 
   override fun onReceive(context: Context, answer: Intent) {
@@ -120,17 +145,16 @@ class Updates(private val activity: MainActivity, private val page: WebView) : B
       PackageInstaller.STATUS_PENDING_USER_ACTION -> IntentCompat.getParcelableExtra(answer, Intent.EXTRA_INTENT, Intent::class.java)?.let { activity.startActivity(it) }
       PackageInstaller.STATUS_SUCCESS -> {}
       PackageInstaller.STATUS_FAILURE_ABORTED -> tell("stopped")
-      else -> tell("failed", "code" to code, "more" to (answer.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""))
+      else -> failed(code, answer.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "")
     }
   }
 
-  private fun drop() {
-    if (session != 0) runCatching { installer.abandonSession(session) }
-    session = 0
-  }
+  private fun failed(why: Throwable) = failed(0, why.message ?: why.javaClass.simpleName)
+  /** With the kind of phone, because makers change how Android installs. */
+  private fun failed(code: Int, why: String) = tell("failed", "code" to code, "more" to "$why\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}".trim())
 
   /** GitHub sends its files from another place, and is only followed there when that is as safe. */
-  private fun open(path: String, kind: String): HttpURLConnection {
+  private fun fetch(path: String, kind: String): HttpURLConnection {
     val home = URL(BuildConfig.RELEASES)
     var at = URL(BuildConfig.RELEASES + path)
     repeat(5) {

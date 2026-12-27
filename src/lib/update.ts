@@ -78,21 +78,23 @@ async function settle() { await flush(); await new Promise((ok) => setTimeout(ok
 const KEY = 'rattil.again';
 /** Opens the new version, on the page where they are. */
 export async function restart(): Promise<void> {
-  try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), hash: location.hash })); } catch { /* it opens on the first page */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), hash: location.hash, from: apk && version })); } catch { /* it opens on the first page */ }
   dispatchEvent(new Event('pagehide'));
   await settle();
   if (apk) {
-    // Android closes the app for this, or says why it did not.
-    try { await apk.install(); set({ at: 'new', share: 0 }); } catch (e) { set({ at: 'failed', why: whyOf(e) }); }
-    try { localStorage.removeItem(KEY); } catch { /* it was not kept either */ }
+    // Android closes the app for this, or says why it did not. What was loaded is still there, so it can be tried once more.
+    let way: string | undefined;
+    try { way = await apk.install(); set({ at: 'ready' }); } catch (e) { set({ at: 'failed', why: whyOf(e) }); }
+    if (way !== 'opened') try { localStorage.removeItem(KEY); } catch { /* it was not kept either */ }
   } else if (native) await call('again'); else location.reload();
 }
 /** Before the first page is shown: whether this is the new version, just after the restart. */
 export function arrived(): boolean {
   try {
-    const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { at: number; hash: string } | null;
+    const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { at: number; hash: string; from?: string } | null;
     localStorage.removeItem(KEY);
-    if (!x || Date.now() - x.at > 600_000) return false;
+    // On Android's own screen they may have said no. Then this is still the old version.
+    if (!x || Date.now() - x.at > 600_000 || x.from === version) return false;
     if (typeof x.hash === 'string' && x.hash.startsWith('#/')) history.replaceState(null, '', x.hash);
     set({ at: 'done' });
     setTimeout(() => { if (now.at === 'done') set({ at: 'none' }); }, 10_000);
