@@ -82,3 +82,17 @@ test('a missing iqlāb or ikhfāʾ is still an omission', () => {
     assert.ok(letters(r).some((l) => l.expected === sym && l.heard === '' && l.kind === 'nasal'), `${s}:${a} ${sym} ${JSON.stringify(letters(r))}`);
   }
 });
+
+test('a faint missing ikhfāʾ is still noted, a faint missing iqlāb is left to the clock', () => {
+  // Default spacing holds the nasal longer, so a dropped peak scores under the ordinary omission limit (8) and over the hum limit (−5).
+  for (const [s, a] of [[113, 3], [2, 18]] as const) {
+    const ws = wordsAt(at(s, a)), { post, pcm } = say(ws);
+    const r = judge(ws, dropped(post, 'ں'), pcm);
+    assert.ok(letters(r).some((l) => l.expected === 'ں' && l.heard === '' && l.kind === 'nasal'), `${s}:${a} ${JSON.stringify(letters(r))}`);
+  }
+  for (const [s, a] of [[104, 4], [2, 18]] as const) {
+    const ws = wordsAt(at(s, a)), { post, pcm } = say(ws);
+    const r = judge(ws, dropped(post, '۾'), pcm);
+    assert.equal(letters(r).some((l) => l.expected === '۾'), false, `${s}:${a} ${JSON.stringify(letters(r))}`);
+  }
+});

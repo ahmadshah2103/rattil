@@ -1,6 +1,7 @@
 // The page's side of the English listener: one question after another, and a microphone that stays open between them.
 import EarWorker from '../../worker/ear.ts?worker';
 import type { FromEar, ToEar } from '../../worker/ear.ts';
+import { appBase } from '../engine/base.ts';
 import { MicError, whenMic } from '../mic.ts';
 import { openSound, type Sound } from '../sound.ts';
 import { getSettings } from '../store.ts';
@@ -38,7 +39,7 @@ export function loadEar() {
     }
   };
   worker.onerror = (e) => { console.warn(e.message); if (worker === mine) fail(); };
-  tell({ t: 'load', base: document.baseURI.split('#')[0] });
+  tell({ t: 'load', base: appBase(document.baseURI) });
 }
 const drop = () => { worker?.terminate(); worker = null; };
 function fail() { closeEar(); drop(); set({ failed: true }); }

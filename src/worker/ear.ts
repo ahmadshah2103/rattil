@@ -31,7 +31,8 @@ let before: Float32Array[] = [];
 
 async function load(base: string) {
   const file = async (name: string) => { const r = await fetch(new URL(`model/${name}`, base)); if (!r.ok) throw new Error(`The listener could not be loaded (${r.status}).`); return r.arrayBuffer(); };
-  ort.env.wasm.wasmPaths = new URL('ort/', base).href;
+  const root = base.endsWith('/') || /\.[a-z0-9]+$/i.test(base.split('/').pop() ?? '') ? base : `${base}/`;
+  ort.env.wasm.wasmPaths = new URL('ort/', root).href;
   ort.env.wasm.numThreads = 1;
   ort.env.logLevel = 'error';
   const [model, tables] = await Promise.all([file('english.onnx'), file('english.bin')]);

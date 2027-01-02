@@ -162,8 +162,8 @@ export function verdict(ws: Word[], post: Posterior, db: Float32Array, visits: V
         if (!d.other && (!next || next.kind === 'bounce' || next.kind === 'long' || x.kind === 'long')) continue;
         doubt += Math.min(MOST, Math.max(0, d.by));
         if (x.kind === 'long') continue;
-        // A hidden nūn or mīm that sounds like a clear rival is doubted readily. Leaving it out is an omission, judged like any other.
-        const hum = x.kind === 'nasal' && HIDDEN.has(x.s) && !!d.other;
+        // Iqlāb is a hummed mīm: leaving it out is an ordinary omission. Ikhfāʾ still uses the readier hum threshold, also when nothing was heard.
+        const hum = x.kind === 'nasal' && (x.s === 'ں' || (x.s === '۾' && !!d.other));
         if (d.by > (hum ? DOUBT.hum : d.other ? DOUBT.other : DOUBT.nothing)) add(x.kind === 'nasal' ? 'nasal' : VOWELS.has(x.s) ? 'vowel' : 'letter');
       }
       const opens = isOpener(ws[wr.w]), named = opens ? misnamed(ws[wr.w], post, Math.max(p.a, p.t.spots[wr.p0].a - 3), wr.p1 < ph.length ? p.t.spots[wr.p1].a : p.b) : null;
