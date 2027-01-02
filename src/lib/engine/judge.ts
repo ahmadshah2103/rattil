@@ -4,7 +4,7 @@
 import type { Ahead } from './ahead.ts';
 import { isOpener, read, DEFAULT_WAY, type Hold, type Phone, type Reading, type Rule, type Way } from '../tajweed/phonetize.ts';
 import type { Word } from '../tajweed/text.ts';
-import { greedy, SYMBOLS, timeOf, type Posterior } from './align.ts';
+import { alignLinear, greedy, SYMBOLS, timeOf, type Posterior } from './align.ts';
 import { counts, holdTimes, levels, natural, paceAt, paceOf, paceVotes, timeBreath, type Timed, loudness, silent } from './measure.ts';
 import { misnamed, type Misnamed } from './names.ts';
 import { breathsOf, Tracker, type Visit } from './track.ts';
@@ -96,6 +96,21 @@ export function judge(ws: Word[], post: Posterior, pcm: Float32Array | Int16Arra
 
 /** Of the sounds that should be there, so many are heard by the poorest phone recordings of learners, whatever their mistakes: 0.75. */
 const UNCLEAR = 0.72;
+/** How much better the connected form of the last breath must fit before it is taken as running on. A smaller margin lost qalqalah on many speakers. */
+const WASL = 2;
+
+/**
+ * The reading of one breath. At the end of the passage the reciter may stop or run on into the next ayah.
+ * The stop is kept unless the connected form fits the recording clearly better.
+ */
+function heardReading(ws: Word[], way: Way, from: number, to: number, post: Posterior, a: number, b: number): Reading {
+  const waqf = read(ws, { way, breaths: [[from, to]] });
+  if (to !== ws.length - 1) return waqf;
+  const wasl = read(ws, { way, breaths: [[from, to]], open: true });
+  if (wasl.phones.length === waqf.phones.length && wasl.phones.every((p, i) => p.s === waqf.phones[i].s && p.kind === waqf.phones[i].kind)) return waqf;
+  const aWaqf = alignLinear(post, waqf.phones, a, b), aWasl = alignLinear(post, wasl.phones, a, b);
+  return aWasl && (!aWaqf || aWasl.score > aWaqf.score + WASL) ? wasl : waqf;
+}
 
 export function verdict(ws: Word[], post: Posterior, db: Float32Array, visits: Visit[], way: Way, prior?: number, ahead?: Ahead, row = 0): Result {
   const said = breathsOf(visits);
@@ -114,12 +129,12 @@ export function verdict(ws: Word[], post: Posterior, db: Float32Array, visits: V
     if (z && z.to + 1 === x.from && z.b === x.a && !rested(z, paceOf(parts.flatMap((p) => paceVotes(p.r, p.t, p.held)), prior))) {
       const gap0 = z.t.on[z.t.on.length - 1];
       if (!silent(db, gap0, timeOf(x.a) + 0.25, loud)) {
-        const r = read(ws, { way, breaths: [[z.from, to]] });
+        const r = heardReading(ws, way, z.from, to, post, z.a, x.b);
         const t = timeBreath(post, db, r.phones, z.a, x.b);
         if (t) { parts[parts.length - 1] = { from: z.from, to, r, t, held: holdTimes(r, t, db), a: z.a, b: x.b }; continue; }
       }
     }
-    const r = read(ws, { way, breaths: [[x.from, to]] });
+    const r = heardReading(ws, way, x.from, to, post, x.a, x.b);
     const t = timeBreath(post, db, r.phones, x.a, x.b);
     if (t) parts.push({ from: x.from, to, r, t, held: holdTimes(r, t, db), a: x.a, b: x.b });
   }
@@ -147,7 +162,8 @@ export function verdict(ws: Word[], post: Posterior, db: Float32Array, visits: V
         if (!d.other && (!next || next.kind === 'bounce' || next.kind === 'long' || x.kind === 'long')) continue;
         doubt += Math.min(MOST, Math.max(0, d.by));
         if (x.kind === 'long') continue;
-        const hum = x.kind === 'nasal' && HIDDEN.has(x.s);
+        // A hidden nūn or mīm that sounds like a clear rival is doubted readily. Leaving it out is an omission, judged like any other.
+        const hum = x.kind === 'nasal' && HIDDEN.has(x.s) && !!d.other;
         if (d.by > (hum ? DOUBT.hum : d.other ? DOUBT.other : DOUBT.nothing)) add(x.kind === 'nasal' ? 'nasal' : VOWELS.has(x.s) ? 'vowel' : 'letter');
       }
       const opens = isOpener(ws[wr.w]), named = opens ? misnamed(ws[wr.w], post, Math.max(p.a, p.t.spots[wr.p0].a - 3), wr.p1 < ph.length ? p.t.spots[wr.p1].a : p.b) : null;
