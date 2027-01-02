@@ -6,9 +6,9 @@ import { read } from '../src/lib/tajweed/phonetize.ts';
 import type { Word } from '../src/lib/tajweed/text.ts';
 
 const PACE = 0.25;
-/** Says these words. `counts` gives the length of a hold where it differs from the rule. `rest`: seconds of quiet, after word `w` or at the end. `pace`: seconds to a count. */
-export function say(ws: Word[], counts: (rule: string) => number | undefined = () => undefined, rest: { w?: number; secs: number } = { secs: 1 }, pace = PACE): { post: Posterior; pcm: Float32Array } {
-  const r = read(ws), at: [number, number][] = [], end = rest.w === undefined ? rest.secs : 1;
+/** Says these words. `counts` gives the length of a hold where it differs from the rule. `rest`: seconds of quiet, after word `w` or at the end. `pace`: seconds to a count. `open`: the last breath runs on, as when the next ayah follows without a stop. */
+export function say(ws: Word[], counts: (rule: string) => number | undefined = () => undefined, rest: { w?: number; secs: number } = { secs: 1 }, pace = PACE, open = false): { post: Posterior; pcm: Float32Array } {
+  const r = read(ws, open ? { open: true } : {}), at: [number, number][] = [], end = rest.w === undefined ? rest.secs : 1;
   let t = 0.5, gap = [-1, -1];
   r.phones.forEach((p, i) => {
     const h = r.holds.find((x) => i >= x.p0 && i < x.p1);

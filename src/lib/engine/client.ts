@@ -8,6 +8,7 @@ import type { Plan } from './mind.ts';
 import type { Result } from './judge.ts';
 import { askNative, native } from '../native.ts';
 import { openSound } from '../sound.ts';
+import { appBase } from './base.ts';
 
 export type EngineState = { status: 'off' } | { status: 'loading'; share: number } | { status: 'ready' } | { status: 'failed'; message: string };
 let worker: Worker | null = null;
@@ -50,7 +51,7 @@ export function loadEngine() {
     else handlers.get(m.id)?.(m);
   };
   worker.onerror = (e) => set({ status: 'failed', message: e.message || 'The listening engine stopped.' });
-  tell({ t: 'load', base: document.baseURI.split('#')[0], outside: native });
+  tell({ t: 'load', base: appBase(document.baseURI), outside: native });
 }
 
 export interface Listening {

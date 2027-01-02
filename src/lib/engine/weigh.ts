@@ -25,7 +25,8 @@ const VOWELS = [A, U, I, AA, UU, II];
 function rivals(p: Phone): number[] {
   const id = SYMBOL_ID.get(p.s)!;
   if (p.kind === 'bounce' || p.kind === 'sakt') return [];
-  if (p.kind === 'nasal' && !CONSONANTS.includes(id)) return [N, M];
+  // Hidden nūn (ں, ikhfāʾ) can be a clear nūn or a mīm. Iqlāb and ikhfāʾ shafawī (۾) are a hummed mīm: a clear nūn is the rival, and a mīm is the sound itself. Short ghunnah is judged by the clock.
+  if (p.kind === 'nasal' && !CONSONANTS.includes(id)) return p.s === '۾' ? [N] : [N, M];
   if (VOWELS.includes(id) || p.s === '\u06EA') { const same = SHORT.get(id) ?? id; return VOWELS.filter((v) => (SHORT.get(v) ?? v) !== same); }
   return CONSONANTS.filter((v) => v !== id);
 }
