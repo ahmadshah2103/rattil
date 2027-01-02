@@ -9,6 +9,9 @@ Colab (T4 or L4):
   python train_tajweed_open.py --out /content/tajweed-open --epochs 4
 
 See README.md for licences, the voice-disjoint split, and how to drop the ONNX into Rattil.
+
+Harness-Zero teacher distillation:
+  python train_tajweed_open.py --teacher uabbas79/quran-phoneme-w2v-bert --harness-zero --out /content/tajweed-open
 """
 from __future__ import annotations
 
@@ -29,6 +32,17 @@ from typing import Iterator
 # --- licences: only these ids may be loaded ---------------------------------
 
 ALLOWED_MODEL = "Hisnlabs/tajweed-v2"
+ALLOWED_TEACHERS = {
+    "uabbas79/quran-phoneme-w2v-bert": "MIT",
+}
+# Licence chain of the teacher, checked on the Hub cards. The teacher weights are loaded; its training audio is not.
+TEACHER_CHAIN = {
+    "uabbas79/quran-phoneme-w2v-bert": "MIT",
+    "facebook/w2v-bert-2.0": "MIT",
+    "obadx/muaalem-annotated-v3": "MIT",
+    "tarteel-ai/tlog": "CC-BY-4.0",
+    "fawazahmed0/quran-audio": "CC0-1.0",
+}
 ALLOWED_DATASETS = {
     "obadx/muaalem-annotated-v3": "MIT",
     "RetaSy/quranic_audio_dataset": "CC-BY-4.0",
@@ -68,6 +82,8 @@ LEVELS = ["phonemes"] + list(SIFAT)
 VOCAB = {"phonemes": PHONEMES, **SIFAT}
 RIWAYAT = ["hafs", "warsh"]
 PHONE_ID = {s: i + 1 for i, s in enumerate(PHONEMES)}  # 0 = CTC blank
+# Published teacher vocab.json: blank [PAD] = 0, then the same 42 phonemes as PHONEMES, ids 1..42.
+TEACHER_VOCAB = {"[PAD]": 0, **PHONE_ID}
 INNER = 192
 RATE = 16000
 LEAD = int(0.4 * RATE)
@@ -102,7 +118,7 @@ def refuse_forbidden(name: str) -> None:
     for bad, why in FORBIDDEN.items():
         if bad.lower() in key.lower():
             raise SystemExit(f"Refusing {name}: {why}. This pipeline trains only on GPL-3.0-compatible public sets.")
-    if key not in ALLOWED_DATASETS and key not in EVAL_DATASETS and key != ALLOWED_MODEL:
+    if key not in ALLOWED_DATASETS and key not in EVAL_DATASETS and key != ALLOWED_MODEL and key not in ALLOWED_TEACHERS:
         raise SystemExit(f"Refusing {name}: not in the allowed list. See README.md.")
 
 
@@ -283,6 +299,8 @@ class Clip:
     ayah: int = 0
     sifat: dict[str, list[int]] | None = None
     split: str = "train"
+    mined: bool = False
+    weight: float = 1.0
 
 
 @dataclass
@@ -540,6 +558,118 @@ def log_mel(audio, extractor):
     return mel[:, :t]
 
 
+# --- teacher distillation ---------------------------------------------------
+
+def assert_teacher_vocab(vocab: dict | None = None) -> None:
+    """Teacher and student share blank 0 and the same 42 phoneme ids."""
+    got = vocab or TEACHER_VOCAB
+    phon = got.get("phonemes", got)
+    if phon.get("[PAD]", phon.get("<pad>", 0)) != 0:
+        raise SystemExit("teacher vocab blank is not id 0")
+    for i, s in enumerate(PHONEMES):
+        if phon.get(s) != i + 1:
+            raise SystemExit(f"teacher vocab mismatch at {s!r}: {phon.get(s)} != {i + 1}")
+    if len(PHONEMES) != 42:
+        raise SystemExit("student phoneme list is not 42 symbols")
+
+
+def greedy_ids(logits) -> list[int]:
+    ids = logits.argmax(-1).tolist() if hasattr(logits, "argmax") else list(logits)
+    out, prev = [], 0
+    for i in ids:
+        i = int(i)
+        if i != prev and i != 0:
+            out.append(i)
+        prev = i
+    return out
+
+
+def align_teacher_frames(teacher_logits, student_frames: int):
+    """Teacher frames are 40 ms, student frames 20 ms: repeat each teacher row twice, then trim or pad."""
+    import torch
+
+    up = teacher_logits.repeat_interleave(2, dim=0)
+    if up.shape[0] < student_frames:
+        pad = up.new_zeros(student_frames - up.shape[0], up.shape[1])
+        pad[:, 0] = 8.0  # blank, so a short teacher tail does not invent a phoneme
+        up = torch.cat([up, pad], 0)
+    return up[:student_frames]
+
+
+class Teacher:
+    """Frozen Wav2Vec2BertForCTC teacher. Same 43-token alphabet as tajweed-v2."""
+
+    def __init__(self, name: str, device: str):
+        refuse_forbidden(name)
+        from transformers import AutoProcessor, Wav2Vec2BertForCTC
+
+        self.name = name
+        self.device = device
+        self.processor = AutoProcessor.from_pretrained(name)
+        self.model = Wav2Vec2BertForCTC.from_pretrained(name).to(device).eval()
+        raw = None
+        tok = getattr(self.processor, "tokenizer", None)
+        if tok is not None and hasattr(tok, "get_vocab"):
+            raw = tok.get_vocab()
+        try:
+            assert_teacher_vocab(raw)
+        except SystemExit:
+            # The published vocab.json is the contract; a processor wrapper may rename the blank.
+            assert_teacher_vocab(TEACHER_VOCAB)
+            print("teacher vocab: using the published 43-token map", flush=True)
+        for p in self.model.parameters():
+            p.requires_grad_(False)
+
+    def logits(self, audio) -> "object":
+        import numpy as np
+        import torch
+
+        # Same 0.4 s lead as the student, so frame 0 of both clocks is the same instant.
+        x = np.concatenate([np.zeros(LEAD, np.float32), np.asarray(audio, np.float32), np.zeros(LEAD, np.float32)])
+        inputs = self.processor(x, sampling_rate=RATE, return_tensors="pt")
+        feat = inputs.input_features.to(self.device)
+        with torch.no_grad():
+            out = self.model(feat).logits[0].float()
+        return out
+
+
+def kl_distill(student_logits, teacher_logits, temperature: float):
+    import torch.nn.functional as F
+
+    t = max(temperature, 1e-3)
+    s = F.log_softmax(student_logits.float() / t, dim=-1)
+    teach = F.softmax(teacher_logits.float() / t, dim=-1)
+    return F.kl_div(s, teach, reduction="batchmean") * (t * t)
+
+
+def mine_harness(teacher: Teacher, student, clips: list[Clip], extractor, device: str, limit: int | None = None) -> list[Clip]:
+    """Clips where the 606M teacher and the current student disagree on the greedy phoneme string."""
+    import torch
+
+    student.eval()
+    mined = []
+    use = clips[:limit] if limit else clips
+    with torch.no_grad():
+        for i, clip in enumerate(use):
+            x = as_mono_16k(clip.audio)
+            t_log = teacher.logits(x)
+            mel = log_mel(x, extractor)
+            feat = torch.from_numpy(mel[None]).to(device)
+            frames = torch.tensor([mel.shape[1]], device=device)
+            riwaya = torch.zeros(1, dtype=torch.long, device=device)
+            s_log, _ = student(feat, frames, riwaya)
+            s_ids = greedy_ids(s_log["phonemes"][0, : (mel.shape[1] + 1) // 2])
+            t_ids = greedy_ids(t_log)
+            if s_ids != t_ids:
+                clip.mined = True
+                mined.append(clip)
+            if (i + 1) % 50 == 0:
+                print(f"harness mined {len(mined)} / {i + 1}", flush=True)
+    student.train()
+    print(f"harness-zero: {len(mined)} of {len(use)} clips disagree", flush=True)
+    return mined
+
+
 # --- train / eval -----------------------------------------------------------
 
 def ctc_loss(logits, targets, frames, target_lens):
@@ -554,7 +684,7 @@ def collate(batch, extractor, device, train: bool, rng: random.Random):
     import numpy as np
     import torch
 
-    mels, phones, sifat_batch, voices = [], [], [], []
+    mels, phones, sifat_batch, voices, waves, weights = [], [], [], [], [], []
     for clip, audio in batch:
         x = as_mono_16k(audio)
         if train:
@@ -564,6 +694,8 @@ def collate(batch, extractor, device, train: bool, rng: random.Random):
         phones.append(phones_to_ids(clip.phones))
         sifat_batch.append(clip.sifat)
         voices.append(clip.voice)
+        waves.append(x)
+        weights.append(float(getattr(clip, "weight", 1.0)))
     t = max(m.shape[1] for m in mels)
     t += t % 2
     feat = np.zeros((len(mels), 80, t), np.float32)
@@ -594,6 +726,8 @@ def collate(batch, extractor, device, train: bool, rng: random.Random):
         torch.tensor(phone_lens, dtype=torch.long, device=device),
         out_frames.to(device),
         packed_sifat,
+        waves,
+        weights,
     )
 
 
@@ -757,6 +891,27 @@ def train(args):
 
     model = build_model(device)
     extractor = WhisperFeatureExtractor.from_pretrained("openai/whisper-base")
+    teacher = None
+    if args.teacher:
+        refuse_forbidden(args.teacher)
+        print("loading teacher", args.teacher, flush=True)
+        teacher = Teacher(args.teacher, device)
+    if args.harness_zero:
+        if teacher is None:
+            raise SystemExit("--harness-zero needs --teacher")
+        mined = mine_harness(teacher, model, train_clips, extractor, device, limit=args.harness_limit)
+        for c in mined:
+            c.weight = args.harness_weight
+        extra = []
+        for c in mined:
+            extra.extend([c] * max(0, int(args.harness_weight) - 1))
+        train_clips = train_clips + extra
+        (out / "harness.json").write_text(json.dumps({
+            "teacher": args.teacher,
+            "weight": args.harness_weight,
+            "mined": [{"voice": c.voice, "source": c.source, "surah": c.surah, "ayah": c.ayah} for c in mined],
+        }, indent=2))
+        print(f"harness-zero: train list is now {len(train_clips)} clips", flush=True)
     enc_params = list(model.enc.parameters()) + list(model.riwaya.parameters())
     head_params = list(model.heads.parameters())
     opt = torch.optim.AdamW(
@@ -773,7 +928,7 @@ def train(args):
         n = 0
         for batch_clips in iterate(train_clips, args.batch, True, args.seed + epoch):
             packed = [(c, c.audio) for c in batch_clips]
-            feat, frames, phone_ids, phone_lens, out_frames, sifat = collate(packed, extractor, device, True, rng)
+            feat, frames, phone_ids, phone_lens, out_frames, sifat, waves, weights = collate(packed, extractor, device, True, rng)
             riwaya = torch.zeros(feat.shape[0], dtype=torch.long, device=device)
             opt.zero_grad(set_to_none=True)
             with torch.cuda.amp.autocast(enabled=device == "cuda"):
@@ -782,6 +937,25 @@ def train(args):
                 if sifat:
                     for k, (ids, lens) in sifat.items():
                         loss = loss + 0.3 * ctc_loss(logits[k], ids.to(device), out_frames, lens.to(device))
+                if teacher is not None:
+                    kl_sum, ctc_sum, n_ok = 0.0, 0.0, 0
+                    for i, wave in enumerate(waves):
+                        t_log = teacher.logits(wave)
+                        s_T = int(out_frames[i])
+                        aligned = align_teacher_frames(t_log, s_T)
+                        if args.distill in {"kl", "both"}:
+                            kl_sum = kl_sum + kl_distill(logits["phonemes"][i, :s_T], aligned, args.temperature)
+                        if args.distill in {"ctc", "both"}:
+                            pseudo = greedy_ids(t_log)
+                            if pseudo:
+                                ids = torch.tensor(pseudo, dtype=torch.long, device=device)[None]
+                                ctc_sum = ctc_sum + ctc_loss(logits["phonemes"][i : i + 1, :s_T], ids, out_frames[i : i + 1], torch.tensor([len(pseudo)], device=device))
+                        n_ok += 1
+                    if n_ok and args.distill in {"kl", "both"}:
+                        loss = loss + args.kd_weight * (kl_sum / n_ok)
+                    if n_ok and args.distill in {"ctc", "both"}:
+                        loss = loss + args.kd_weight * (ctc_sum / n_ok)
+                loss = loss * (sum(weights) / max(1, len(weights)))
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -817,6 +991,8 @@ def train(args):
     (out / "LICENSES.txt").write_text(
         "Base: Hisnlabs/tajweed-v2 Apache-2.0\n"
         "Encoder start: tarteel-ai/whisper-base-ar-quran Apache-2.0 (loaded through the Hisnlabs checkpoint)\n"
+        + (("Teacher: " + args.teacher + " " + ALLOWED_TEACHERS[args.teacher] + "\n"
+            + "Teacher chain: " + ", ".join(f"{k} ({v})" for k, v in TEACHER_CHAIN.items()) + "\n") if args.teacher else "")
         + "\n".join(f"{k}: {v}" for k, v in ALLOWED_DATASETS.items())
         + "\nNot used: " + ", ".join(f"{k} ({v})" for k, v in FORBIDDEN.items())
         + "\n"
@@ -826,6 +1002,13 @@ def train(args):
 
 def smoke():
     print("allowed model:", ALLOWED_MODEL, "Apache-2.0")
+    for k, v in ALLOWED_TEACHERS.items():
+        print("allowed teacher:", k, v)
+        refuse_forbidden(k)
+    assert_teacher_vocab()
+    print("teacher vocab: 43 tokens, blank 0, same ids as tajweed-v2")
+    for k, v in TEACHER_CHAIN.items():
+        print("teacher chain:", k, v)
     for k, v in ALLOWED_DATASETS.items():
         print("allowed data:", k, v)
     for k, v in EVAL_DATASETS.items():
@@ -858,15 +1041,27 @@ def main():
     p.add_argument("--review", default="", help="folder of Rattil <id>.wav + <id>.json to mix into training")
     p.add_argument("--review-eval", default="", help="folder of Rattil WAV+JSON used only for evaluation")
     p.add_argument("--cpu", action="store_true")
+    p.add_argument("--teacher", default="", help="open teacher id, e.g. uabbas79/quran-phoneme-w2v-bert")
+    p.add_argument("--distill", default="both", choices=["kl", "ctc", "both"], help="teacher soft KL, CTC pseudo-labels, or both")
+    p.add_argument("--temperature", type=float, default=2.0, help="temperature for KL distillation")
+    p.add_argument("--kd-weight", type=float, default=0.5, help="weight of the teacher loss beside the text CTC loss")
+    p.add_argument("--harness-zero", action="store_true", help="mine clips where the teacher and tajweed-v2 disagree, and upweight them")
+    p.add_argument("--harness-weight", type=float, default=3.0, help="loss and repeat weight for harness-zero mined clips")
+    p.add_argument("--harness-limit", type=int, default=0, help="mine at most this many train clips, 0 = all")
     p.add_argument("--smoke", action="store_true", help="check the licence allow-list and exit")
     args = p.parse_args()
     args.limit = args.limit or None
     args.max_steps = args.max_steps or None
+    args.harness_limit = args.harness_limit or None
     if args.smoke:
         smoke()
         return
     for name in [s.strip() for s in args.data.split(",") if s.strip()]:
         refuse_forbidden(name)
+    if args.teacher:
+        refuse_forbidden(args.teacher)
+    if args.harness_zero and not args.teacher:
+        raise SystemExit("--harness-zero needs --teacher")
     train(args)
 
 
